@@ -1,38 +1,54 @@
-import { Chart, registerables, type Plugin } from 'chart.js'
+import { Chart, registerables, type ArcElement, type Plugin } from 'chart.js'
 import ChartDataLabels from 'chartjs-plugin-datalabels'
 import type { ReportResult } from '../types'
 import {
   buildDatalabelsConfig,
+  buildDatasetStyle,
+  buildLegendConfig,
   buildScalesConfig,
-  CHART_COLORS,
   extractChartData,
+  isCircularChart,
   resetChartContainer,
 } from './chart.lib'
 import type { ChartKind } from './chart.types'
 import { mountEmpty } from './empty'
+import { CHART_THEMES, type ThemeMode } from './theme'
 
 Chart.register(...registerables, ChartDataLabels)
 
 Chart.defaults.animation = false
+Chart.defaults.font.size = 14
 
-// Draws the grand total in the hole of a donut chart, as Salesforce does.
-function centerTotalPlugin(total: number): Plugin<'doughnut'> {
+function useDocumentFont(): void {
+  const family = getComputedStyle(document.body).fontFamily
+  if (family) Chart.defaults.font.family = family
+}
+
+export type ChartOptions = {
+  title: string
+  theme: ThemeMode
+  showLabels: boolean
+  // Draw the grand total in the middle of a donut, as Salesforce does.
+  showTotal?: boolean
+  // Measured value, e.g. "Record Count".
+  valueLabel?: string
+  // Grouping, e.g. "Status".
+  groupingLabel?: string
+}
+
+function centerTotalPlugin(total: number, color: string): Plugin<'doughnut'> {
   return {
     id: 'centerTotal',
     afterDraw(chart) {
-      const meta = chart.getDatasetMeta(0)
-      const arc = meta.data[0] as unknown as
-        { x: number; y: number; innerRadius: number } | undefined
-      if (!arc || !arc.innerRadius) return
-
+      const arc = chart.getDatasetMeta(0).data[0] as ArcElement | undefined
+      if (!arc || arc.innerRadius <= 0) return
       const { ctx } = chart
       const text = total.toLocaleString()
-      const font = (size: number) =>
-        `bold ${size}px ${Chart.defaults.font.family}`
-      // Start from half the hole radius, then shrink so the text stays
+      const font = (size: number) => `${size}px ${Chart.defaults.font.family}`
+      // Start from 42% of the hole radius, then shrink so the text stays
       // within 80% of the hole's width, however long the number is.
       const maxWidth = arc.innerRadius * 2 * 0.8
-      let fontSize = Math.round(arc.innerRadius * 0.5)
+      let fontSize = Math.max(14, Math.round(arc.innerRadius * 0.42))
       ctx.save()
       ctx.font = font(fontSize)
       const textWidth = ctx.measureText(text).width
@@ -44,7 +60,7 @@ function centerTotalPlugin(total: number): Plugin<'doughnut'> {
         ctx.restore()
         return
       }
-      ctx.fillStyle = '#ffffff'
+      ctx.fillStyle = color
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillText(text, arc.x, arc.y)
@@ -58,8 +74,7 @@ export function mountChart(
   componentId: string,
   reportResult: ReportResult,
   chartKind: ChartKind,
-  title: string,
-  showLabels: boolean = false
+  options: ChartOptions
 ): void {
   const { labels, values, total } = extractChartData(reportResult)
 
@@ -68,27 +83,31 @@ export function mountChart(
     return
   }
 
+  const theme = CHART_THEMES[options.theme]
+  const circular = isCircularChart(chartKind)
   const isHorizontalBar = chartKind === 'horizontalBar'
-  const chartJsType = chartKind === 'horizontalBar' ? 'bar' : chartKind
 
   resetChartContainer(container)
+  useDocumentFont()
 
   const canvas = document.createElement('canvas')
   canvas.id = `chart-${componentId}`
   container.appendChild(canvas)
 
+  const plugins =
+    chartKind === 'doughnut' && options.showTotal
+      ? [centerTotalPlugin(total, theme.text) as Plugin]
+      : []
+
   new Chart(canvas, {
-    type: chartJsType,
+    type: isHorizontalBar ? 'bar' : chartKind,
     data: {
       labels,
       datasets: [
         {
-          label: title,
+          label: options.valueLabel ?? options.title,
           data: values,
-          backgroundColor: CHART_COLORS,
-          borderColor: chartKind === 'line' ? CHART_COLORS[0] : CHART_COLORS,
-          borderWidth: chartKind === 'line' ? 2 : 1,
-          fill: chartKind === 'line' ? false : undefined,
+          ...buildDatasetStyle(chartKind, theme),
         },
       ],
     },
@@ -96,14 +115,27 @@ export function mountChart(
       indexAxis: isHorizontalBar ? 'y' : 'x',
       responsive: true,
       maintainAspectRatio: false,
+      // Room for value labels above and beside the outermost points.
+      layout: {
+        padding: chartKind === 'line' ? { top: 24, right: 32, left: 16 } : 0,
+      },
       plugins: {
-        legend: { labels: { color: '#ffffff' } },
-        datalabels: showLabels
-          ? buildDatalabelsConfig(chartKind)
+        title: {
+          display: circular && Boolean(options.valueLabel),
+          text: options.valueLabel ?? '',
+          color: theme.text,
+          font: { size: 14, weight: 'normal' },
+        },
+        legend: buildLegendConfig(chartKind, theme, options.groupingLabel),
+        datalabels: options.showLabels
+          ? buildDatalabelsConfig(chartKind, theme)
           : { display: false },
       },
-      scales: buildScalesConfig(chartKind),
+      scales: buildScalesConfig(chartKind, theme, {
+        value: options.valueLabel,
+        category: options.groupingLabel,
+      }),
     },
-    plugins: chartKind === 'doughnut' ? [centerTotalPlugin(total)] : [],
+    plugins,
   })
 }
