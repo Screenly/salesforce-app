@@ -148,7 +148,7 @@ export async function refresh(): Promise<void> {
     results,
     showLabels: context.showLabels,
     themeSetting: resolveThemeSetting(
-      getSettingWithDefault<string>('theme', 'salesforce')
+      getSettingWithDefault<string>('theme', 'auto')
     ),
     locale,
     timeZone,

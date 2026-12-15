@@ -26,11 +26,12 @@ describe('resolveThemeSetting', () => {
     expect(resolveThemeSetting(' DARK ')).toBe('dark')
   })
 
-  test('falls back to salesforce for anything else', () => {
-    expect(resolveThemeSetting('salesforce')).toBe('salesforce')
-    expect(resolveThemeSetting('')).toBe('salesforce')
-    expect(resolveThemeSetting('purple')).toBe('salesforce')
-    expect(resolveThemeSetting(undefined)).toBe('salesforce')
+  test('falls back to auto for anything else', () => {
+    expect(resolveThemeSetting('auto')).toBe('auto')
+    expect(resolveThemeSetting('salesforce')).toBe('auto')
+    expect(resolveThemeSetting('')).toBe('auto')
+    expect(resolveThemeSetting('purple')).toBe('auto')
+    expect(resolveThemeSetting(undefined)).toBe('auto')
   })
 })
 
@@ -56,9 +57,9 @@ describe('salesforceThemeMode', () => {
 describe('resolveThemeMode', () => {
   const darkDashboard = dashboardWith({ chartTheme: 'dark' })
 
-  test('follows the dashboard for the salesforce setting', () => {
-    expect(resolveThemeMode('salesforce', darkDashboard)).toBe('dark')
-    expect(resolveThemeMode('salesforce', null)).toBe('light')
+  test('follows the dashboard for the auto setting', () => {
+    expect(resolveThemeMode('auto', darkDashboard)).toBe('dark')
+    expect(resolveThemeMode('auto', null)).toBe('light')
   })
 
   test('light and dark override the dashboard', () => {

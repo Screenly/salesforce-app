@@ -1,6 +1,6 @@
 import type { DashboardResults } from '../types'
 
-export type ThemeSetting = 'salesforce' | 'light' | 'dark'
+export type ThemeSetting = 'auto' | 'light' | 'dark'
 export type ThemeMode = 'light' | 'dark'
 
 export type ChartTheme = {
@@ -54,13 +54,13 @@ export const CHART_THEMES: Record<ThemeMode, ChartTheme> = {
 
 export function resolveThemeSetting(value: unknown): ThemeSetting {
   const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return normalized === 'light' || normalized === 'dark'
-    ? normalized
-    : 'salesforce'
+  return normalized === 'light' || normalized === 'dark' ? normalized : 'auto'
 }
 
-// The light or dark look chosen on the dashboard, which the Reports and
-// Dashboards REST API returns as dashboardMetadata.chartTheme.
+// The light or dark look the customer designed the dashboard with, which the
+// Reports and Dashboards REST API returns as dashboardMetadata.chartTheme.
+// Reports have no theme and Salesforce shows them light, as it does a
+// dashboard without one.
 export function salesforceThemeMode(
   results: DashboardResults | null | undefined
 ): ThemeMode {
@@ -74,7 +74,7 @@ export function resolveThemeMode(
   setting: ThemeSetting,
   results?: DashboardResults | null
 ): ThemeMode {
-  return setting === 'salesforce' ? salesforceThemeMode(results) : setting
+  return setting === 'auto' ? salesforceThemeMode(results) : setting
 }
 
 export function applyThemeMode(theme: ThemeMode): void {

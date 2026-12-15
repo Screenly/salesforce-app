@@ -61,15 +61,15 @@ settings:
       schema_version: 1
   theme:
     type: string
-    default_value: salesforce
+    default_value: auto
     title: Theme
     optional: true
     help_text:
       properties:
-        help_text: Salesforce follows the look set on the dashboard in Salesforce. Choose Light or Dark to override it.
+        help_text: Auto shows the dashboard as it was designed in Salesforce, light or dark. Choose Light or Dark to override it.
         options:
-        - label: Salesforce
-          value: salesforce
+        - label: Auto
+          value: auto
         - label: Light
           value: light
         - label: Dark
