@@ -17,7 +17,7 @@ export function renderSalesforceContent(
     content.themeSetting,
     content.contentType === 'dashboard' ? content.results : null
   )
-  applyThemeMode(theme)
+  applyThemeMode(theme, content.contentId)
 
   const options: RenderOptions = {
     showLabels: content.showLabels,

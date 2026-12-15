@@ -8,7 +8,8 @@ import {
   resolveThemeSetting,
   salesforceThemeMode,
   THEME_SETTINGS,
-  THEME_STORAGE_KEY,
+  THEME_STORAGE_PREFIX,
+  themeStorageKey,
 } from './theme'
 
 function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
@@ -97,7 +98,7 @@ describe('applyThemeMode', () => {
     expect(document.documentElement.dataset.theme).toBe('light')
   })
 
-  test('stores the look for the next start', () => {
+  test('stores the look per dashboard or report for the next start', () => {
     const stored = new Map<string, string>()
     const storage = {
       getItem: (key: string) => stored.get(key) ?? null,
@@ -107,8 +108,14 @@ describe('applyThemeMode', () => {
     const previous = scope.localStorage
     scope.localStorage = storage
     try {
+      applyThemeMode('dark', ' 01Z000000000001AAA ')
+      applyThemeMode('light', '00O000000000001AAA')
       applyThemeMode('dark')
-      expect(stored.get(THEME_STORAGE_KEY)).toBe('dark')
+      expect(stored.get(themeStorageKey('01Z000000000001AAA'))).toBe('dark')
+      expect(
+        stored.get('salesforce-edge-app:v1:theme:00O000000000001AAA')
+      ).toBe('light')
+      expect(stored.size).toBe(2)
     } finally {
       scope.localStorage = previous
     }
@@ -119,7 +126,7 @@ describe('applyThemeMode', () => {
     const previous = scope.localStorage
     scope.localStorage = undefined
     try {
-      applyThemeMode('dark')
+      applyThemeMode('dark', '01Z000000000001AAA')
       expect(document.documentElement.dataset.theme).toBe('dark')
     } finally {
       scope.localStorage = previous
@@ -130,6 +137,6 @@ describe('applyThemeMode', () => {
     const html = await Bun.file(
       new URL('../../index.html', import.meta.url)
     ).text()
-    expect(html).toContain(`'${THEME_STORAGE_KEY}'`)
+    expect(html).toContain(`'${THEME_STORAGE_PREFIX}' + contentId`)
   })
 })

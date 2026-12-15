@@ -202,6 +202,21 @@ describe('startupThemeMode', () => {
     expect(startupThemeMode()).toBe('light')
   })
 
+  test('under auto, prefers the look last shown for this dashboard', () => {
+    const scope = globalThis as { localStorage?: unknown }
+    const previous = scope.localStorage
+    scope.localStorage = {
+      getItem: (key: string) =>
+        key === `salesforce-edge-app:v1:theme:${CONTENT_ID}` ? 'dark' : null,
+    }
+    try {
+      expect(startupThemeMode()).toBe('dark')
+      expect(readEdgeAppCache).not.toHaveBeenCalled()
+    } finally {
+      scope.localStorage = previous
+    }
+  })
+
   test('starts light when the content ID is not supported', () => {
     setupScreenlyMock({}, { content_id: 'ABC123' })
     expect(startupThemeMode()).toBe('light')

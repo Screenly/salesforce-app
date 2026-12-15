@@ -86,14 +86,34 @@ export function resolveThemeMode(
   return setting === 'auto' ? salesforceThemeMode(results) : setting
 }
 
-// Where the last look shown is kept, so the inline script in index.html can
-// set it before the first paint on the next start. Keep the two in step.
-export const THEME_STORAGE_KEY = 'salesforce-edge-app:v1:theme'
+// The look last shown for each dashboard or report is kept under this prefix
+// and the content ID, so the inline script in index.html can set it before
+// the first paint on the next start. Per content, so a report never starts in
+// a dashboard's look. Keep the prefix in step with index.html.
+export const THEME_STORAGE_PREFIX = 'salesforce-edge-app:v1:theme:'
 
-export function applyThemeMode(theme: ThemeMode): void {
-  document.documentElement.dataset.theme = theme
+export function themeStorageKey(contentId: string): string {
+  return `${THEME_STORAGE_PREFIX}${contentId.trim()}`
+}
+
+// The look last shown for this content, if this screen stored one.
+export function storedThemeMode(contentId: string): ThemeMode | undefined {
+  if (!contentId.trim()) return undefined
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme)
+    const stored = localStorage.getItem(themeStorageKey(contentId))
+    return stored === 'light' || stored === 'dark' ? stored : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Applies the look, and stores it for the next start when the content it was
+// resolved for is given.
+export function applyThemeMode(theme: ThemeMode, contentId?: string): void {
+  document.documentElement.dataset.theme = theme
+  if (!contentId?.trim()) return
+  try {
+    localStorage.setItem(themeStorageKey(contentId), theme)
   } catch {
     // Storage can be unavailable; the look is then set once the app runs.
   }

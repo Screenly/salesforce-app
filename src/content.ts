@@ -25,6 +25,7 @@ import {
   DEFAULT_THEME_SETTING,
   resolveThemeMode,
   resolveThemeSetting,
+  storedThemeMode,
   type ThemeMode,
   type ThemeSetting,
 } from './templates/theme'
@@ -86,22 +87,24 @@ function getThemeSetting(): ThemeSetting {
   )
 }
 
-// The look to show before the first Salesforce response arrives: the Theme
-// setting when it is Light or Dark, otherwise the dashboard's look from the
-// last response this screen cached. A report, or a dashboard never loaded on
-// this screen, starts light, as Salesforce shows it.
+// The look to show before the first Salesforce response arrives, in the
+// same order as the inline script in index.html, so the two agree: the Theme
+// setting when it is Light or Dark, then the look last shown for this
+// content, then the look of the dashboard response this screen cached. A
+// report, or a dashboard never loaded on this screen, starts light, as
+// Salesforce shows it.
 export function startupThemeMode(): ThemeMode {
   const setting = getThemeSetting()
   if (setting !== 'auto') return setting
 
   try {
     if (inferSalesforceContentType() !== 'dashboard') return 'light'
+    const contentId = getSettingWithDefault<string>('content_id', '')
+    const stored = storedThemeMode(contentId)
+    if (stored) return stored
     const cached = readEdgeAppCache<DashboardResults>(
       CACHE_NAMESPACE,
-      contentCacheKey(
-        'dashboard',
-        getSettingWithDefault<string>('content_id', '')
-      )
+      contentCacheKey('dashboard', contentId)
     )
     return resolveThemeMode(setting, cached)
   } catch {
