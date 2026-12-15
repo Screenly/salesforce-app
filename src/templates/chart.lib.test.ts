@@ -91,6 +91,20 @@ describe('legend position', () => {
     expect(parseLegendPosition(undefined)).toBe('right')
   })
 
+  test('accepts the capitalised values Salesforce sends', () => {
+    expect(parseLegendPosition('Bottom')).toBe('bottom')
+    expect(parseLegendPosition('None')).toBe('none')
+    expect(parseLegendPosition('Right')).toBe('right')
+    expect(parseLegendPosition(' BOTTOM ')).toBe('bottom')
+  })
+
+  test('falls back to the right for unknown or missing values', () => {
+    expect(parseLegendPosition('OnChart')).toBe('right')
+    expect(parseLegendPosition('')).toBe('right')
+    expect(parseLegendPosition(null)).toBe('right')
+    expect(parseLegendPosition(1)).toBe('right')
+  })
+
   test('places the donut legend where the dashboard puts it', () => {
     expect(
       buildLegendConfig('doughnut', theme, 'Status', 'bottom')

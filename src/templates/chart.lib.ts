@@ -149,8 +149,11 @@ export function buildDatasetStyle(chartKind: ChartKind, theme: ChartTheme) {
 
 export type LegendPosition = 'right' | 'bottom' | 'none'
 
+// Salesforce sends the position capitalised ("Right", "Bottom", "None").
+// Anything else, such as a missing value, falls back to the right.
 export function parseLegendPosition(value: unknown): LegendPosition {
-  return value === 'bottom' || value === 'none' ? value : 'right'
+  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
+  return normalized === 'bottom' || normalized === 'none' ? normalized : 'right'
 }
 
 // Only circular charts get a legend, placed where the dashboard puts it
