@@ -156,6 +156,45 @@ export function parseLegendPosition(value: unknown): LegendPosition {
   return normalized === 'bottom' || normalized === 'none' ? normalized : 'right'
 }
 
+// Below this width (in layout pixels, before the app is scaled to the screen)
+// a chart has no room for a legend beside it or for axis titles, as on a
+// portrait screen or a small card. A width of 0 means it is not laid out.
+export const COMPACT_CHART_WIDTH = 480
+
+export function isCompactChart(width: number): boolean {
+  return width > 0 && width < COMPACT_CHART_WIDTH
+}
+
+// A compact chart puts a right-hand legend below it, so its labels keep their
+// full width.
+export function fitLegendPosition(
+  position: LegendPosition,
+  compact: boolean
+): LegendPosition {
+  return compact && position === 'right' ? 'bottom' : position
+}
+
+// Highest pixel ratio a chart is drawn at, which bounds the memory each
+// canvas takes on very large screens.
+export const MAX_CHART_PIXEL_RATIO = 4
+
+// The app is laid out at 1920x1080 and scaled to the screen with a CSS
+// transform, so a canvas drawn at its layout size is stretched, and blurred,
+// on a larger screen. Draw it at the pixels it will cover instead.
+export function chartPixelRatio(scale: number, deviceRatio: number): number {
+  const ratio = (deviceRatio || 1) * Math.max(1, scale || 1)
+  return Math.min(MAX_CHART_PIXEL_RATIO, ratio)
+}
+
+export function currentChartPixelRatio(): number {
+  const scaler = document.querySelector<HTMLElement>('auto-scaler')
+  const scale =
+    scaler && scaler.offsetWidth > 0
+      ? scaler.getBoundingClientRect().width / scaler.offsetWidth
+      : 1
+  return chartPixelRatio(scale, window.devicePixelRatio)
+}
+
 // Only circular charts get a legend, placed where the dashboard puts it
 // (right by default), titled with the grouping, with round markers. Bar,
 // column and line charts are a single series, which needs no legend.

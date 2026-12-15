@@ -86,6 +86,15 @@ export function resolveThemeMode(
   return setting === 'auto' ? salesforceThemeMode(results) : setting
 }
 
+// Where the last look shown is kept, so the inline script in index.html can
+// set it before the first paint on the next start. Keep the two in step.
+export const THEME_STORAGE_KEY = 'salesforce-edge-app:v1:theme'
+
 export function applyThemeMode(theme: ThemeMode): void {
   document.documentElement.dataset.theme = theme
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
+  } catch {
+    // Storage can be unavailable; the look is then set once the app runs.
+  }
 }

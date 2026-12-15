@@ -5,7 +5,7 @@ import type {
   ReportResult,
 } from '../types'
 import { buildNeedlePlugin } from './gauge.lib'
-import { resetChartContainer } from './chart.lib'
+import { currentChartPixelRatio, resetChartContainer } from './chart.lib'
 import { mountEmpty } from './empty'
 import { CHART_THEMES, type ThemeMode } from './theme'
 
@@ -69,6 +69,7 @@ export function mountGauge(
       rotation: -90,
       responsive: true,
       maintainAspectRatio: false,
+      devicePixelRatio: currentChartPixelRatio(),
       cutout: '65%',
       plugins: {
         legend: { display: false },

@@ -26,11 +26,14 @@ export function renderSalesforceContent(
     timeZone: content.timeZone,
   }
 
+  // Shown before the cards are drawn, so each chart is laid out at its real
+  // width (a hidden container measures 0) and picks its layout from it.
+  // Nothing is painted until rendering finishes, so no half-drawn state shows.
+  showDashboardContainer()
+
   if (content.contentType === 'dashboard') {
     renderDashboard(content.results, options)
   } else {
     renderReport(content.contentId, content.results, options)
   }
-
-  showDashboardContainer()
 }

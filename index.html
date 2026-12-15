@@ -5,6 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Salesforce Analytics - Screenly Edge App</title>
     <script src="screenly.js?version=1"></script>
+    <script>
+      // Set the look before the first paint, so the screen does not start
+      // light and switch: the Theme setting when it is Light or Dark,
+      // otherwise the look this screen showed last. src/main.ts confirms it
+      // once the app runs. The key is THEME_STORAGE_KEY in theme.ts.
+      ;(function () {
+        try {
+          var setting = String(
+            (window.screenly && screenly.settings && screenly.settings.theme) ||
+              ''
+          )
+            .trim()
+            .toLowerCase()
+          var theme =
+            setting === 'light' || setting === 'dark'
+              ? setting
+              : localStorage.getItem('salesforce-edge-app:v1:theme')
+          if (theme === 'light' || theme === 'dark') {
+            document.documentElement.dataset.theme = theme
+          }
+        } catch (error) {
+          // Leave the default; the app sets the look once it runs.
+        }
+      })()
+    </script>
   </head>
   <body class="bg-(--page-bg) text-(--text)">
     <auto-scaler

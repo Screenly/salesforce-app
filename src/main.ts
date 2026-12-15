@@ -6,7 +6,15 @@ import {
   signalReady,
 } from '@screenly/edge-apps'
 import { setupSentry } from '@screenly/edge-apps/utils'
-import { refresh } from './content'
+import { applyStartupTheme, refresh } from './content'
+import { rescaleCharts } from './templates/chart'
+
+// <auto-scaler> fires this when the screen size changes its scale.
+document.addEventListener('scalechange', rescaleCharts)
+
+// Runs before the page is first painted, so the screen starts in the right
+// look instead of switching once Salesforce answers.
+applyStartupTheme()
 
 setupSentry('salesforce', {
   salesforce: { content_id: screenly.settings.content_id },

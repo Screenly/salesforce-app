@@ -6,19 +6,33 @@ import {
   buildDatasetStyle,
   buildLegendConfig,
   buildScalesConfig,
+  currentChartPixelRatio,
   extractChartData,
+  fitLegendPosition,
   isCircularChart,
+  isCompactChart,
   type LegendPosition,
   resetChartContainer,
 } from './chart.lib'
 import type { ChartKind } from './chart.types'
 import { mountEmpty } from './empty'
-import { CHART_THEMES, type ThemeMode } from './theme'
+import { CHART_THEMES, type ChartTheme, type ThemeMode } from './theme'
 
 Chart.register(...registerables, ChartDataLabels)
 
 Chart.defaults.animation = false
 Chart.defaults.font.size = 14
+
+// Redraws every chart and gauge at the pixel ratio for the current scale,
+// when the screen size, and so the app's scale, changes.
+export function rescaleCharts(): void {
+  const ratio = currentChartPixelRatio()
+  for (const chart of Object.values(Chart.instances)) {
+    if (chart.options.devicePixelRatio === ratio) continue
+    chart.options.devicePixelRatio = ratio
+    chart.resize()
+  }
+}
 
 function useDocumentFont(): void {
   const family = getComputedStyle(document.body).fontFamily
@@ -71,6 +85,31 @@ function centerTotalPlugin(total: number, color: string): Plugin<'doughnut'> {
   }
 }
 
+function buildPluginOptions(
+  chartKind: ChartKind,
+  theme: ChartTheme,
+  options: ChartOptions,
+  compact: boolean
+) {
+  return {
+    title: {
+      display: isCircularChart(chartKind) && Boolean(options.valueLabel),
+      text: options.valueLabel ?? '',
+      color: theme.text,
+      font: { size: 14, weight: 'normal' as const },
+    },
+    legend: buildLegendConfig(
+      chartKind,
+      theme,
+      options.groupingLabel,
+      fitLegendPosition(options.legendPosition ?? 'right', compact)
+    ),
+    datalabels: options.showLabels
+      ? buildDatalabelsConfig(chartKind, theme)
+      : { display: false },
+  }
+}
+
 export function mountChart(
   container: HTMLElement,
   componentId: string,
@@ -86,8 +125,10 @@ export function mountChart(
   }
 
   const theme = CHART_THEMES[options.theme]
-  const circular = isCircularChart(chartKind)
   const isHorizontalBar = chartKind === 'horizontalBar'
+  // A narrow chart (portrait screen, small card) moves its legend below and
+  // drops its axis titles, so category labels keep their room.
+  const compact = isCompactChart(container.clientWidth)
 
   resetChartContainer(container)
   useDocumentFont()
@@ -117,31 +158,19 @@ export function mountChart(
       indexAxis: isHorizontalBar ? 'y' : 'x',
       responsive: true,
       maintainAspectRatio: false,
+      devicePixelRatio: currentChartPixelRatio(),
       // Room for value labels above and beside the outermost points.
       layout: {
         padding: chartKind === 'line' ? { top: 24, right: 32, left: 16 } : 0,
       },
-      plugins: {
-        title: {
-          display: circular && Boolean(options.valueLabel),
-          text: options.valueLabel ?? '',
-          color: theme.text,
-          font: { size: 14, weight: 'normal' },
-        },
-        legend: buildLegendConfig(
-          chartKind,
-          theme,
-          options.groupingLabel,
-          options.legendPosition
-        ),
-        datalabels: options.showLabels
-          ? buildDatalabelsConfig(chartKind, theme)
-          : { display: false },
-      },
-      scales: buildScalesConfig(chartKind, theme, {
-        value: options.valueLabel,
-        category: options.groupingLabel,
-      }),
+      plugins: buildPluginOptions(chartKind, theme, options, compact),
+      scales: buildScalesConfig(
+        chartKind,
+        theme,
+        compact
+          ? {}
+          : { value: options.valueLabel, category: options.groupingLabel }
+      ),
     },
     plugins,
   })

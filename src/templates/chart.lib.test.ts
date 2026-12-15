@@ -3,9 +3,13 @@ import { describe, expect, test } from 'bun:test'
 import type { ReportResult } from '../types'
 import {
   buildLegendConfig,
+  chartPixelRatio,
   extractChartData,
+  fitLegendPosition,
   getAggregateLabel,
   getGroupingLabel,
+  isCompactChart,
+  MAX_CHART_PIXEL_RATIO,
   parseLegendPosition,
 } from './chart.lib'
 import { CHART_THEMES } from './theme'
@@ -118,5 +122,41 @@ describe('legend position', () => {
     expect(buildLegendConfig('bar', theme, 'Status', 'right').display).toBe(
       false
     )
+  })
+})
+
+describe('compact charts', () => {
+  test('are narrower than the compact width, once laid out', () => {
+    expect(isCompactChart(300)).toBe(true)
+    expect(isCompactChart(479)).toBe(true)
+    expect(isCompactChart(480)).toBe(false)
+    expect(isCompactChart(900)).toBe(false)
+    expect(isCompactChart(0)).toBe(false)
+  })
+
+  test('move a right-hand legend below, and keep the others', () => {
+    expect(fitLegendPosition('right', true)).toBe('bottom')
+    expect(fitLegendPosition('right', false)).toBe('right')
+    expect(fitLegendPosition('bottom', true)).toBe('bottom')
+    expect(fitLegendPosition('none', true)).toBe('none')
+  })
+})
+
+describe('chartPixelRatio', () => {
+  test('draws at the pixels the scaled chart covers', () => {
+    expect(chartPixelRatio(1, 1)).toBe(1)
+    expect(chartPixelRatio(2, 1)).toBe(2)
+    expect(chartPixelRatio(2, 1.5)).toBe(3)
+  })
+
+  test('does not drop below the device ratio when scaled down', () => {
+    expect(chartPixelRatio(0.5, 1)).toBe(1)
+    expect(chartPixelRatio(0.5, 2)).toBe(2)
+  })
+
+  test('is capped, and treats missing values as 1', () => {
+    expect(chartPixelRatio(4, 2)).toBe(MAX_CHART_PIXEL_RATIO)
+    expect(chartPixelRatio(0, 0)).toBe(1)
+    expect(chartPixelRatio(Number.NaN, 1)).toBe(1)
   })
 })

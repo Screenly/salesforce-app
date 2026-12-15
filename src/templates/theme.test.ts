@@ -8,6 +8,7 @@ import {
   resolveThemeSetting,
   salesforceThemeMode,
   THEME_SETTINGS,
+  THEME_STORAGE_KEY,
 } from './theme'
 
 function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
@@ -94,5 +95,41 @@ describe('applyThemeMode', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     applyThemeMode('light')
     expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  test('stores the look for the next start', () => {
+    const stored = new Map<string, string>()
+    const storage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    }
+    const scope = globalThis as { localStorage?: unknown }
+    const previous = scope.localStorage
+    scope.localStorage = storage
+    try {
+      applyThemeMode('dark')
+      expect(stored.get(THEME_STORAGE_KEY)).toBe('dark')
+    } finally {
+      scope.localStorage = previous
+    }
+  })
+
+  test('still sets the look when storage is unavailable', () => {
+    const scope = globalThis as { localStorage?: unknown }
+    const previous = scope.localStorage
+    scope.localStorage = undefined
+    try {
+      applyThemeMode('dark')
+      expect(document.documentElement.dataset.theme).toBe('dark')
+    } finally {
+      scope.localStorage = previous
+    }
+  })
+
+  test('index.html reads the same storage key before the first paint', async () => {
+    const html = await Bun.file(
+      new URL('../../index.html', import.meta.url)
+    ).text()
+    expect(html).toContain(`'${THEME_STORAGE_KEY}'`)
   })
 })

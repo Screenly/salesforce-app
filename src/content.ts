@@ -20,7 +20,14 @@ import {
   renderSalesforceContent,
   type RenderableSalesforceContent,
 } from './templates'
-import { DEFAULT_THEME_SETTING, resolveThemeSetting } from './templates/theme'
+import {
+  applyThemeMode,
+  DEFAULT_THEME_SETTING,
+  resolveThemeMode,
+  resolveThemeSetting,
+  type ThemeMode,
+  type ThemeSetting,
+} from './templates/theme'
 import type {
   DashboardResults,
   ReportResult,
@@ -71,6 +78,39 @@ function contentCacheKey(
   contentId: string
 ): string {
   return `content:${contentType}:${contentId}`
+}
+
+function getThemeSetting(): ThemeSetting {
+  return resolveThemeSetting(
+    getSettingWithDefault<string>('theme', DEFAULT_THEME_SETTING)
+  )
+}
+
+// The look to show before the first Salesforce response arrives: the Theme
+// setting when it is Light or Dark, otherwise the dashboard's look from the
+// last response this screen cached. A report, or a dashboard never loaded on
+// this screen, starts light, as Salesforce shows it.
+export function startupThemeMode(): ThemeMode {
+  const setting = getThemeSetting()
+  if (setting !== 'auto') return setting
+
+  try {
+    if (inferSalesforceContentType() !== 'dashboard') return 'light'
+    const cached = readEdgeAppCache<DashboardResults>(
+      CACHE_NAMESPACE,
+      contentCacheKey(
+        'dashboard',
+        getSettingWithDefault<string>('content_id', '')
+      )
+    )
+    return resolveThemeMode(setting, cached)
+  } catch {
+    return 'light'
+  }
+}
+
+export function applyStartupTheme(): void {
+  applyThemeMode(startupThemeMode())
 }
 
 async function fetchContentResults(
@@ -147,9 +187,7 @@ export async function refresh(): Promise<void> {
     contentId: context.contentId,
     results,
     showLabels: context.showLabels,
-    themeSetting: resolveThemeSetting(
-      getSettingWithDefault<string>('theme', DEFAULT_THEME_SETTING)
-    ),
+    themeSetting: getThemeSetting(),
     locale,
     timeZone,
   } as RenderableSalesforceContent)
