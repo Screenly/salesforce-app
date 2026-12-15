@@ -60,8 +60,10 @@ function drawDashboardComponent(
     .toLowerCase()
   const title = meta.header ?? meta.title ?? ''
   const vizProps = visualizationProperties(meta)
-  // Values shown on the Salesforce dashboard are shown here too.
-  const showLabels = options.showLabels || vizProps.showValues === true
+  // The app's Show Labels setting alone decides whether value labels are
+  // drawn. Salesforce's showValues is true on most components, so following
+  // it would turn labels on for screens that have them switched off.
+  const { showLabels } = options
 
   if (visualizationType === 'gauge') {
     mountGauge(
