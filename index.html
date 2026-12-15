@@ -7,10 +7,10 @@
     <script src="screenly.js?version=1"></script>
     <script>
       // Set the look before the first paint, so the screen does not start
-      // light and switch: the Theme setting when it is Light or Dark,
-      // otherwise the look this screen last showed for this dashboard or
-      // report. src/main.ts confirms it once the app runs. The key is
-      // themeStorageKey() in theme.ts.
+      // light and switch. Same order as startupThemeMode() in content.ts:
+      // the Theme setting when it is Light or Dark; under Auto, light for a
+      // report or an unsupported ID, otherwise the look this dashboard was
+      // last shown in under Auto. The key is themeStorageKey() in theme.ts.
       ;(function () {
         try {
           var settings = (window.screenly && screenly.settings) || {}
@@ -18,13 +18,15 @@
             .trim()
             .toLowerCase()
           var contentId = String(settings.content_id || '').trim()
+          var isDashboard = contentId.slice(0, 3).toUpperCase() === '01Z'
           var theme =
             setting === 'light' || setting === 'dark'
               ? setting
-              : contentId &&
-                localStorage.getItem(
-                  'salesforce-edge-app:v1:theme:' + contentId
-                )
+              : isDashboard
+                ? localStorage.getItem(
+                    'salesforce-edge-app:v1:theme:' + contentId
+                  )
+                : 'light'
           if (theme === 'light' || theme === 'dark') {
             document.documentElement.dataset.theme = theme
           }

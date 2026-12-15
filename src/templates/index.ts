@@ -1,7 +1,11 @@
 import { renderDashboard } from './dashboard'
 import { renderReport } from './report'
 import type { RenderableSalesforceContent, RenderOptions } from './index.types'
-import { applyThemeMode, resolveThemeMode } from './theme'
+import {
+  applyThemeMode,
+  rememberAutoThemeMode,
+  resolveThemeMode,
+} from './theme'
 
 export type { RenderableSalesforceContent } from './index.types'
 
@@ -13,11 +17,16 @@ function showDashboardContainer(): void {
 export function renderSalesforceContent(
   content: RenderableSalesforceContent
 ): void {
-  const theme = resolveThemeMode(
-    content.themeSetting,
-    content.contentType === 'dashboard' ? content.results : null
-  )
-  applyThemeMode(theme, content.contentId)
+  const dashboard = content.contentType === 'dashboard' ? content.results : null
+  const theme = resolveThemeMode(content.themeSetting, dashboard)
+  applyThemeMode(theme)
+  // Kept whatever the Theme setting is, so Auto can start in it next time.
+  if (dashboard) {
+    rememberAutoThemeMode(
+      content.contentId,
+      resolveThemeMode('auto', dashboard)
+    )
+  }
 
   const options: RenderOptions = {
     showLabels: content.showLabels,

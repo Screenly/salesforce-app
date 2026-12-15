@@ -86,10 +86,12 @@ export function resolveThemeMode(
   return setting === 'auto' ? salesforceThemeMode(results) : setting
 }
 
-// The look last shown for each dashboard or report is kept under this prefix
-// and the content ID, so the inline script in index.html can set it before
-// the first paint on the next start. Per content, so a report never starts in
-// a dashboard's look. Keep the prefix in step with index.html.
+// Under Auto, a dashboard's designed look is kept under this prefix and its
+// content ID, so the inline script in index.html can set it before the first
+// paint on the next start. Only the Auto look is kept, never a forced Light or
+// Dark, and only for dashboards (reports always start light), so a screen
+// switched back to Auto starts in the dashboard's own look. Keep the prefix
+// in step with index.html.
 export const THEME_STORAGE_PREFIX = 'salesforce-edge-app:v1:theme:'
 
 export function themeStorageKey(contentId: string): string {
@@ -107,14 +109,19 @@ export function storedThemeMode(contentId: string): ThemeMode | undefined {
   }
 }
 
-// Applies the look, and stores it for the next start when the content it was
-// resolved for is given.
-export function applyThemeMode(theme: ThemeMode, contentId?: string): void {
-  document.documentElement.dataset.theme = theme
-  if (!contentId?.trim()) return
+// Keeps the look Auto shows for this dashboard, for the next start.
+export function rememberAutoThemeMode(
+  contentId: string,
+  theme: ThemeMode
+): void {
+  if (!contentId.trim()) return
   try {
     localStorage.setItem(themeStorageKey(contentId), theme)
   } catch {
     // Storage can be unavailable; the look is then set once the app runs.
   }
+}
+
+export function applyThemeMode(theme: ThemeMode): void {
+  document.documentElement.dataset.theme = theme
 }
