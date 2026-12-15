@@ -29,10 +29,15 @@ function hasGroupedReportData(reportResult: ReportResult): boolean {
   return groupings.length > 0 && keys.some((key) => key !== 'T!T')
 }
 
+// The chart type set on the report in Salesforce, or null when it has none.
+// Reads the chart object Salesforce documents, or the first entry with a type
+// when the chart comes as an array.
 export function getReportChartType(reportResult: ReportResult): string | null {
-  const chartType = reportResult.reportMetadata?.chart?.chartType
+  const chart = reportResult.reportMetadata?.chart
+  const charts = Array.isArray(chart) ? chart : [chart]
+  const chartType = charts.find((entry) => entry?.chartType?.trim())?.chartType
 
-  return chartType ? chartType : null
+  return chartType?.trim() || null
 }
 
 export function reportChartCard(

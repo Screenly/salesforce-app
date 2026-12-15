@@ -19,12 +19,16 @@ export interface ReportResult {
     detailColumns?: string[]
     aggregates?: string[]
     groupingsDown?: { name: string }[]
-    chart?: {
-      chartType?: string
-    }
+    // The report's chart: an object in Salesforce's documented response,
+    // null when the report has none. An array of them is also accepted.
+    chart?: ReportChart | ReportChart[] | null
     name?: string
     reportFormat?: string
   }
+}
+
+export interface ReportChart {
+  chartType?: string | null
 }
 
 export interface ComponentDataItem {
