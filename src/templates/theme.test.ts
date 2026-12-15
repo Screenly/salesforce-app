@@ -3,9 +3,11 @@ import { describe, expect, test } from 'bun:test'
 import type { DashboardResults } from '../types'
 import {
   applyThemeMode,
+  DEFAULT_THEME_SETTING,
   resolveThemeMode,
   resolveThemeSetting,
   salesforceThemeMode,
+  THEME_SETTINGS,
 } from './theme'
 
 function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
@@ -21,17 +23,35 @@ function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
 }
 
 describe('resolveThemeSetting', () => {
-  test('accepts light and dark in any case', () => {
+  test('accepts each value of the setting, in any case', () => {
+    expect(resolveThemeSetting('auto')).toBe('auto')
     expect(resolveThemeSetting('light')).toBe('light')
     expect(resolveThemeSetting(' DARK ')).toBe('dark')
   })
 
-  test('falls back to auto for anything else', () => {
-    expect(resolveThemeSetting('auto')).toBe('auto')
-    expect(resolveThemeSetting('salesforce')).toBe('auto')
+  test('uses the default, auto, when the setting is unset or unrecognised', () => {
+    expect(DEFAULT_THEME_SETTING).toBe('auto')
+    expect(resolveThemeSetting(undefined)).toBe('auto')
     expect(resolveThemeSetting('')).toBe('auto')
     expect(resolveThemeSetting('purple')).toBe('auto')
-    expect(resolveThemeSetting(undefined)).toBe('auto')
+  })
+
+  test('matches the options and default in screenly.yml', async () => {
+    const manifest = Bun.YAML.parse(
+      await Bun.file(new URL('../../screenly.yml', import.meta.url)).text()
+    ) as {
+      settings: {
+        theme: {
+          default_value: string
+          help_text: { properties: { options: { value: string }[] } }
+        }
+      }
+    }
+    const theme = manifest.settings.theme
+    expect(theme.default_value).toBe(DEFAULT_THEME_SETTING)
+    expect(
+      theme.help_text.properties.options.map((option) => option.value)
+    ).toEqual([...THEME_SETTINGS])
   })
 })
 

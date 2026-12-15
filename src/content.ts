@@ -20,7 +20,7 @@ import {
   renderSalesforceContent,
   type RenderableSalesforceContent,
 } from './templates'
-import { resolveThemeSetting } from './templates/theme'
+import { DEFAULT_THEME_SETTING, resolveThemeSetting } from './templates/theme'
 import type {
   DashboardResults,
   ReportResult,
@@ -148,7 +148,7 @@ export async function refresh(): Promise<void> {
     results,
     showLabels: context.showLabels,
     themeSetting: resolveThemeSetting(
-      getSettingWithDefault<string>('theme', 'auto')
+      getSettingWithDefault<string>('theme', DEFAULT_THEME_SETTING)
     ),
     locale,
     timeZone,

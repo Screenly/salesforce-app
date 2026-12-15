@@ -1,6 +1,9 @@
 import type { DashboardResults } from '../types'
 
-export type ThemeSetting = 'auto' | 'light' | 'dark'
+// The values of the Theme setting in screenly.yml, and its default.
+export const THEME_SETTINGS = ['auto', 'light', 'dark'] as const
+export type ThemeSetting = (typeof THEME_SETTINGS)[number]
+export const DEFAULT_THEME_SETTING: ThemeSetting = 'auto'
 export type ThemeMode = 'light' | 'dark'
 
 export type ChartTheme = {
@@ -52,9 +55,15 @@ export const CHART_THEMES: Record<ThemeMode, ChartTheme> = {
   },
 }
 
+function isThemeSetting(value: string): value is ThemeSetting {
+  return (THEME_SETTINGS as readonly string[]).includes(value)
+}
+
+// Accepts the setting's own values only. An unset or unrecognised value uses
+// the default, as the manifest does for a setting nobody has changed.
 export function resolveThemeSetting(value: unknown): ThemeSetting {
   const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
-  return normalized === 'light' || normalized === 'dark' ? normalized : 'auto'
+  return isThemeSetting(normalized) ? normalized : DEFAULT_THEME_SETTING
 }
 
 // The light or dark look the customer designed the dashboard with, which the
