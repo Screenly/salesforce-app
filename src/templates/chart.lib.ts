@@ -26,9 +26,26 @@ const VISUALIZATION_TYPE_TO_CHART_KIND: Record<string, ChartKind> = {
   pie: 'pie',
 }
 
+// Report charts name a family and a variant (VerticalColumnStacked,
+// HorizontalBarGrouped, LineCumulative); each family is drawn as one kind.
+// Checked in order, so the column-and-line combination stays a column.
+const REPORT_CHART_FAMILIES: [prefix: string, kind: ChartKind][] = [
+  ['verticalcolumn', 'bar'],
+  ['horizontalbar', 'horizontalBar'],
+  ['line', 'line'],
+]
+
+// Maps a dashboard component's visualization type (Column, Bar, Line, Donut,
+// Pie) or a report's chart type (VerticalColumn, HorizontalBar, Line... and
+// their variants) to how it is drawn. Anything else is a vertical column.
 export function mapChartType(visualizationType: string): ChartKind {
   const normalizedVisualizationType = visualizationType.trim().toLowerCase()
-  return VISUALIZATION_TYPE_TO_CHART_KIND[normalizedVisualizationType] ?? 'bar'
+  const exact = VISUALIZATION_TYPE_TO_CHART_KIND[normalizedVisualizationType]
+  if (exact) return exact
+  const family = REPORT_CHART_FAMILIES.find(([prefix]) =>
+    normalizedVisualizationType.startsWith(prefix)
+  )
+  return family?.[1] ?? 'bar'
 }
 
 export function isCircularChart(chartKind: ChartKind): boolean {

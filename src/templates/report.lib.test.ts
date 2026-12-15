@@ -40,3 +40,40 @@ describe('getReportChartType', () => {
     expect(mapChartType('Line')).not.toBe(mapChartType('Column'))
   })
 })
+
+describe('report chart types', () => {
+  test('draw each Salesforce report chart family as its own kind', () => {
+    const cases: [string, string][] = [
+      ['VerticalColumn', 'bar'],
+      ['VerticalColumnGrouped', 'bar'],
+      ['VerticalColumnStacked', 'bar'],
+      ['VerticalColumnStacked100', 'bar'],
+      ['VerticalColumnLine', 'bar'],
+      ['HorizontalBar', 'horizontalBar'],
+      ['HorizontalBarGrouped', 'horizontalBar'],
+      ['HorizontalBarStacked', 'horizontalBar'],
+      ['HorizontalBarStacked100', 'horizontalBar'],
+      ['Line', 'line'],
+      ['LineCumulative', 'line'],
+      ['LineGrouped', 'line'],
+      ['LineGroupedCumulative', 'line'],
+      ['Pie', 'pie'],
+      ['Donut', 'doughnut'],
+    ]
+    for (const [chartType, kind] of cases) {
+      const type = getReportChartType(reportWithChart({ chartType }))
+      expect([chartType, mapChartType(type ?? 'Column')]).toEqual([
+        chartType,
+        kind,
+      ])
+    }
+  })
+
+  test('keep the dashboard names and draw unknown types as columns', () => {
+    expect(mapChartType('Column')).toBe('bar')
+    expect(mapChartType('Bar')).toBe('horizontalBar')
+    expect(mapChartType(' line ')).toBe('line')
+    expect(mapChartType('Funnel')).toBe('bar')
+    expect(mapChartType('Scatter')).toBe('bar')
+  })
+})
