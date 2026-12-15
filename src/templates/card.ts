@@ -1,3 +1,4 @@
+import { Chart } from 'chart.js'
 import { html, nothing, render, type TemplateResult } from 'lit-html'
 import { ref } from 'lit-html/directives/ref.js'
 import type { Card } from './card.types'
@@ -38,6 +39,14 @@ function cardTemplate(card: Card): TemplateResult {
 }
 
 export function mountCards(chartsGrid: HTMLElement, cards: Card[]): void {
+  // Start every refresh from fresh card elements. lit would otherwise reuse
+  // them, keeping a previous chart's canvas beside new content, and dropping
+  // a removed card's element while its chart stays registered and in memory.
+  // Both renders run in one task, so nothing is painted in between.
+  chartsGrid
+    .querySelectorAll('canvas')
+    .forEach((canvas) => Chart.getChart(canvas)?.destroy())
+  render(nothing, chartsGrid)
   render(html`${cards.map((card) => cardTemplate(card))}`, chartsGrid)
 
   for (const card of cards) {
