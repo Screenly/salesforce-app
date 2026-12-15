@@ -24,6 +24,15 @@ describe('formatAsOf', () => {
     expect(formatted).toMatch(/^Feb 19, 2025\b.*\b09:05\sPM$/)
   })
 
+  test('falls back to UTC when the time zone is unknown', () => {
+    const formatted = formatAsOf(
+      '2025-02-19T21:05:00.000+0000',
+      'en-US',
+      'Not/AZone'
+    )
+    expect(formatted).toMatch(/^Feb 19, 2025\b.*\b09:05\sPM$/)
+  })
+
   test('returns undefined for a missing or invalid date', () => {
     expect(formatAsOf(undefined, 'en-US', 'UTC')).toBeUndefined()
     expect(formatAsOf(null, 'en-US', 'UTC')).toBeUndefined()

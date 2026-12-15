@@ -87,6 +87,25 @@ describe('buildDashboardCards', () => {
     expect(card.asOf).toMatch(/^Feb 19, 2025\b.*\b09:05\sPM$/)
   })
 
+  test('marks cards as dashboard cards, which short-card styles apply to', () => {
+    const [card] = buildDashboardCards(
+      dashboard(component({}), data({})),
+      OPTIONS
+    )
+    expect(card.cardClassName).toBe('dashboard-card')
+  })
+
+  test('still builds the card when the time zone is unknown', () => {
+    const [card] = buildDashboardCards(
+      dashboard(
+        component({}),
+        data({ refreshDate: '2025-02-19T21:05:00.000+0000' })
+      ),
+      { ...OPTIONS, timeZone: 'Not/AZone' }
+    )
+    expect(card.asOf).toMatch(/^Feb 19, 2025\b.*\b09:05\sPM$/)
+  })
+
   test('leaves footer and as-of empty when Salesforce omits them', () => {
     const meta = component({})
     delete meta.footer

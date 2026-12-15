@@ -75,6 +75,28 @@
     @apply whitespace-nowrap;
   }
 
+  /* Dashboard cards take their height from the grid, so they can be a size
+     container. Short cards drop the footer, then the subtitle, so small
+     metrics and gauges keep about the room they had before these were
+     added. The queries measure the card's content box, inside its padding:
+     at the default 36px row height, cards up to 5 rows lose the footer and
+     cards up to 4 rows also lose the subtitle. */
+  .dashboard-card {
+    container: card / size;
+  }
+
+  @container card (max-height: 15rem) {
+    .chart-footer {
+      @apply hidden;
+    }
+  }
+
+  @container card (max-height: 10rem) {
+    .chart-subtitle {
+      @apply hidden;
+    }
+  }
+
   .report-chart-card {
     @apply min-h-[28rem];
   }

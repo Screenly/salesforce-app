@@ -142,6 +142,9 @@ export function buildDashboardCards(
             options.locale,
             options.timeZone
           ),
+          // Sized by the dashboard grid, so its height can drive the
+          // container query that trims short cards.
+          cardClassName: 'dashboard-card',
           contentRef: createRef<HTMLDivElement>(),
           gridStyle: gridPlacement(position),
           draw: (container: HTMLElement) =>

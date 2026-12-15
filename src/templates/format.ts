@@ -14,12 +14,22 @@ export function formatAsOf(
 
   // Set every date field explicitly rather than relying on the helper's
   // defaults, so the footer always names the full refresh date.
-  return formatLocalizedDate(date, locale, {
+  const fields: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone,
-  })
+  }
+  // The helper retries an unknown locale but not an unknown time zone, which
+  // an older browser may not have. Fall back to UTC, as the header clock
+  // does, so one bad zone cannot stop the dashboard from rendering.
+  for (const zone of [timeZone, 'UTC']) {
+    try {
+      return formatLocalizedDate(date, locale, { ...fields, timeZone: zone })
+    } catch {
+      // Try the next zone.
+    }
+  }
+  return undefined
 }
