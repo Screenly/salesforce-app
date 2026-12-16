@@ -53,10 +53,9 @@ let localeContext: Promise<LocaleContext> | undefined
 function getLocaleContext(): Promise<LocaleContext> {
   localeContext ??= Promise.all([getLocale(), getTimeZone()])
     .then(([locale, timeZone]) => ({ locale, timeZone }))
-    .catch(() => ({
-      locale: navigator.language || 'en',
-      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    }))
+    // UTC, as getTimeZone() and the header clock fall back to, so the card
+    // times never follow the browser's own zone.
+    .catch(() => ({ locale: navigator.language || 'en', timeZone: 'UTC' }))
   return localeContext
 }
 
