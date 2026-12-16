@@ -10,7 +10,7 @@ process.env.TZ = 'America/New_York'
 spyOn(utils, 'readEdgeAppCache').mockReturnValue(null)
 spyOn(utils, 'writeEdgeAppCache').mockImplementation(() => {})
 spyOn(utils, 'reportError').mockImplementation(() => {})
-spyOn(utils, 'getLocale').mockResolvedValue('en-US')
+spyOn(utils, 'getLocale').mockResolvedValue('de-CH')
 spyOn(utils, 'getTimeZone').mockRejectedValue(new Error('no zone'))
 
 mock.module('./api', () => ({
@@ -37,10 +37,10 @@ mock.module('./credentials', () => ({
 
 const { refresh } = await import('./content')
 
-test('falls back to UTC when the time zone cannot be resolved', async () => {
+test('falls back to UTC for the zone and keeps the screen locale', async () => {
   setupScreenlyMock({}, { content_id: '01Zg5000002iDwTEAU' })
   await refresh()
   expect(renderSalesforceContent).toHaveBeenCalledWith(
-    expect.objectContaining({ timeZone: 'UTC' })
+    expect.objectContaining({ locale: 'de-CH', timeZone: 'UTC' })
   )
 })

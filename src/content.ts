@@ -51,11 +51,13 @@ let localeContext: Promise<LocaleContext> | undefined
 
 // Resolved once: the screen's locale and time zone do not change between refreshes.
 function getLocaleContext(): Promise<LocaleContext> {
-  localeContext ??= Promise.all([getLocale(), getTimeZone()])
-    .then(([locale, timeZone]) => ({ locale, timeZone }))
-    // UTC, as getTimeZone() and the header clock fall back to, so the card
-    // times never follow the browser's own zone.
-    .catch(() => ({ locale: navigator.language || 'en', timeZone: 'UTC' }))
+  // Each falls back on its own, so one failed lookup keeps the other's
+  // result. UTC, as getTimeZone() and the header clock fall back to, so the
+  // card times never follow the browser's own zone.
+  localeContext ??= Promise.all([
+    getLocale().catch(() => navigator.language || 'en'),
+    getTimeZone().catch(() => 'UTC'),
+  ]).then(([locale, timeZone]) => ({ locale, timeZone }))
   return localeContext
 }
 
