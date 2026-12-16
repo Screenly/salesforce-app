@@ -11,12 +11,12 @@ import {
   fitLegendPosition,
   isCircularChart,
   isCompactChart,
-  type LegendPosition,
   resetChartContainer,
 } from './chart.lib'
-import type { ChartKind } from './chart.types'
+import type { ChartKind, ChartOptions } from './chart.types'
 import { mountEmpty } from './empty'
-import { CHART_THEMES, type ChartTheme, type ThemeMode } from './theme'
+import { readChartTheme } from './theme'
+import type { ChartTheme } from './theme.types'
 
 Chart.register(...registerables, ChartDataLabels)
 
@@ -37,19 +37,6 @@ export function rescaleCharts(): void {
 function useDocumentFont(): void {
   const family = getComputedStyle(document.body).fontFamily
   if (family) Chart.defaults.font.family = family
-}
-
-export type ChartOptions = {
-  title: string
-  theme: ThemeMode
-  showLabels: boolean
-  // Draw the grand total in the middle of a donut, as Salesforce does.
-  showTotal?: boolean
-  // Measured value, e.g. "Record Count".
-  valueLabel?: string
-  // Grouping, e.g. "Status".
-  groupingLabel?: string
-  legendPosition?: LegendPosition
 }
 
 function centerTotalPlugin(total: number, color: string): Plugin<'doughnut'> {
@@ -124,7 +111,7 @@ export function mountChart(
     return
   }
 
-  const theme = CHART_THEMES[options.theme]
+  const theme = readChartTheme()
   const isHorizontalBar = chartKind === 'horizontalBar'
   // A narrow chart (portrait screen, small card) moves its legend below and
   // drops its axis titles, so category labels keep their room.

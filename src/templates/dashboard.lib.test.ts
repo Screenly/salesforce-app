@@ -10,7 +10,6 @@ import type { RenderOptions } from './index.types'
 
 const OPTIONS: RenderOptions = {
   showLabels: false,
-  theme: 'light',
   locale: 'en-US',
   timeZone: 'UTC',
 }
@@ -64,6 +63,20 @@ describe('buildDashboardCards', () => {
     )
     expect(card.title).toBe('Open Cases')
     expect(card.subtitle).toBe('Support')
+  })
+
+  test('treats a blank header as none, keeping the title', () => {
+    for (const header of ['', '   ']) {
+      const [card] = buildDashboardCards(
+        dashboard(component({ header }), data({})),
+        OPTIONS
+      )
+      expect([header, card.title, card.subtitle]).toEqual([
+        header,
+        'Support',
+        undefined,
+      ])
+    }
   })
 
   test('uses the title without a subtitle when there is no header', () => {

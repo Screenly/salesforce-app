@@ -12,7 +12,7 @@ import {
   MAX_CHART_PIXEL_RATIO,
   parseLegendPosition,
 } from './chart.lib'
-import { CHART_THEMES } from './theme'
+import type { ChartTheme } from './theme.types'
 
 const REPORT: ReportResult = {
   factMap: {
@@ -86,7 +86,15 @@ describe('getAggregateLabel', () => {
 })
 
 describe('legend position', () => {
-  const theme = CHART_THEMES.light
+  const theme: ChartTheme = {
+    palette: ['#3296ED'],
+    text: '#181818',
+    mutedText: '#5c5c5c',
+    grid: '#e5e5e5',
+    sliceBorder: '#ffffff',
+    dataLabel: '#181818',
+    dataLabelBackground: 'transparent',
+  }
 
   test('parses the dashboard legendPosition, defaulting to right', () => {
     expect(parseLegendPosition('bottom')).toBe('bottom')
@@ -105,8 +113,7 @@ describe('legend position', () => {
   test('falls back to the right for unknown or missing values', () => {
     expect(parseLegendPosition('OnChart')).toBe('right')
     expect(parseLegendPosition('')).toBe('right')
-    expect(parseLegendPosition(null)).toBe('right')
-    expect(parseLegendPosition(1)).toBe('right')
+    expect(parseLegendPosition()).toBe('right')
   })
 
   test('places the donut legend where the dashboard puts it', () => {

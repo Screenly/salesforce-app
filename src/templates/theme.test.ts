@@ -3,14 +3,12 @@ import { describe, expect, test } from 'bun:test'
 import type { DashboardResults } from '../types'
 import {
   applyThemeMode,
-  rememberAutoThemeMode,
   DEFAULT_THEME_SETTING,
+  readChartTheme,
   resolveThemeMode,
   resolveThemeSetting,
   salesforceThemeMode,
   THEME_SETTINGS,
-  THEME_STORAGE_PREFIX,
-  themeStorageKey,
 } from './theme'
 
 function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
@@ -34,7 +32,6 @@ describe('resolveThemeSetting', () => {
 
   test('uses the default, auto, when the setting is unset or unrecognised', () => {
     expect(DEFAULT_THEME_SETTING).toBe('auto')
-    expect(resolveThemeSetting(undefined)).toBe('auto')
     expect(resolveThemeSetting('')).toBe('auto')
     expect(resolveThemeSetting('purple')).toBe('auto')
   })
@@ -98,123 +95,60 @@ describe('applyThemeMode', () => {
     applyThemeMode('light')
     expect(document.documentElement.dataset.theme).toBe('light')
   })
-
-  test('only sets the look; nothing is stored', () => {
-    withStorage((stored) => {
-      applyThemeMode('dark')
-      expect(document.documentElement.dataset.theme).toBe('dark')
-      expect(stored.size).toBe(0)
-    })
-  })
 })
 
-// A Map-backed localStorage for the duration of fn.
-function withStorage(fn: (stored: Map<string, string>) => void): void {
-  const stored = new Map<string, string>()
-  const scope = globalThis as { localStorage?: unknown }
-  const previous = scope.localStorage
-  scope.localStorage = {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => void stored.set(key, value),
-  }
-  try {
-    fn(stored)
-  } finally {
-    scope.localStorage = previous
-  }
-}
-
-describe('rememberAutoThemeMode', () => {
-  test('keeps the Auto look per dashboard', () => {
-    withStorage((stored) => {
-      rememberAutoThemeMode(' 01Z000000000001AAA ', 'dark')
-      rememberAutoThemeMode('01Z000000000002AAA', 'light')
-      rememberAutoThemeMode('  ', 'dark')
-      expect(stored.get(themeStorageKey('01Z000000000001AAA'))).toBe('dark')
-      expect(
-        stored.get('salesforce-edge-app:v1:theme:01Z000000000002AAA')
-      ).toBe('light')
-      expect(stored.size).toBe(2)
-    })
-  })
-
-  test('does nothing when storage is unavailable', () => {
-    const scope = globalThis as { localStorage?: unknown }
-    const previous = scope.localStorage
-    scope.localStorage = undefined
+describe('readChartTheme', () => {
+  test('reads the chart colours from the CSS variables', () => {
+    const root = document.documentElement
+    const colors: Record<string, string> = {
+      '--text': '#101010',
+      '--text-muted': '#202020',
+      '--chart-grid': '#303030',
+      '--surface': '#404040',
+      '--data-label': '#505050',
+      '--data-label-bg': 'transparent',
+    }
+    for (const [name, value] of Object.entries(colors)) {
+      root.style.setProperty(name, value)
+    }
     try {
-      expect(() =>
-        rememberAutoThemeMode('01Z000000000001AAA', 'dark')
-      ).not.toThrow()
+      expect(readChartTheme()).toEqual({
+        palette: expect.any(Array),
+        text: '#101010',
+        mutedText: '#202020',
+        grid: '#303030',
+        sliceBorder: '#404040',
+        dataLabel: '#505050',
+        dataLabelBackground: 'transparent',
+      })
     } finally {
-      scope.localStorage = previous
+      for (const name of Object.keys(colors)) root.style.removeProperty(name)
     }
   })
-})
 
-// Runs the inline script from index.html, as the browser does before the
-// first paint, and returns the look it set.
-async function inlineStartTheme(
-  settings: Record<string, string>,
-  stored: Record<string, string>
-): Promise<string | undefined> {
-  const html = await Bun.file(
-    new URL('../../index.html', import.meta.url)
-  ).text()
-  const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1]
-  expect(script).toBeDefined()
-  // The script reads window.screenly and the global screenly; the test DOM
-  // keeps window apart from globalThis, so both are set.
-  const scope = globalThis as { screenly?: unknown; localStorage?: unknown }
-  const win = window as unknown as { screenly?: unknown }
-  const previous = [scope.screenly, win.screenly, scope.localStorage] as const
-  scope.screenly = win.screenly = { settings }
-  scope.localStorage = { getItem: (key: string) => stored[key] ?? null }
-  document.documentElement.dataset.theme = 'light'
-  try {
-    new Function(script ?? '')()
-    return document.documentElement.dataset.theme
-  } finally {
-    ;[scope.screenly, win.screenly, scope.localStorage] = previous
-  }
-}
-
-describe('index.html start-up script', () => {
-  const DASH = '01Z000000000001AAA'
-  const REPORT = '00O000000000001AAA'
-  const darkStored = { [`${THEME_STORAGE_PREFIX}${DASH}`]: 'dark' }
-
-  test('uses the Theme setting when it is Light or Dark', async () => {
-    expect(
-      await inlineStartTheme({ theme: 'dark', content_id: REPORT }, {})
-    ).toBe('dark')
-    expect(
-      await inlineStartTheme({ theme: ' Light ', content_id: DASH }, darkStored)
-    ).toBe('light')
-  })
-
-  test('under Auto, uses the look stored for this dashboard', async () => {
-    expect(
-      await inlineStartTheme({ theme: 'auto', content_id: DASH }, darkStored)
-    ).toBe('dark')
-    expect(await inlineStartTheme({ content_id: DASH }, darkStored)).toBe(
-      'dark'
-    )
-  })
-
-  test('under Auto, starts a report light whatever is stored', async () => {
-    const stored = { [`${THEME_STORAGE_PREFIX}${REPORT}`]: 'dark' }
-    expect(
-      await inlineStartTheme({ theme: 'auto', content_id: REPORT }, stored)
-    ).toBe('light')
-  })
-
-  test('under Auto, keeps the default for a dashboard never shown', async () => {
-    expect(
-      await inlineStartTheme(
-        { theme: 'auto', content_id: '01Z000000000002AAA' },
-        darkStored
-      )
-    ).toBe('light')
+  test('every chart colour is set by both looks in style.css', async () => {
+    const css = await Bun.file(
+      new URL('../css/style.css', import.meta.url)
+    ).text()
+    const block = (selector: string) =>
+      css.slice(css.indexOf(selector), css.indexOf('}', css.indexOf(selector)))
+    for (const selector of [
+      ":root[data-theme='light'] {",
+      ":root[data-theme='dark'] {",
+    ]) {
+      for (const name of [
+        '--text:',
+        '--text-muted:',
+        '--chart-grid:',
+        '--surface:',
+        '--data-label:',
+        '--data-label-bg:',
+      ]) {
+        expect([selector, block(selector).includes(name)]).toEqual([
+          selector,
+          true,
+        ])
+      }
+    }
   })
 })

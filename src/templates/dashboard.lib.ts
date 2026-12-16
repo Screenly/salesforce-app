@@ -1,5 +1,6 @@
 import { createRef } from 'lit-html/directives/ref.js'
 import type {
+  ChartVisualizationProperties,
   ComponentDataItem,
   DashboardLayoutComponent,
   DashboardMetadataComponent,
@@ -35,15 +36,6 @@ export function countUsedColumns(
   return layout?.numColumns ?? 12
 }
 
-function visualizationProperties(
-  meta: DashboardMetadataComponent
-): Record<string, unknown> {
-  return (meta.properties.visualizationProperties ?? {}) as Record<
-    string,
-    unknown
-  >
-}
-
 function drawDashboardComponent(
   container: HTMLElement,
   meta: DashboardMetadataComponent,
@@ -58,22 +50,14 @@ function drawDashboardComponent(
   const visualizationType = (meta.properties.visualizationType ?? '')
     .trim()
     .toLowerCase()
-  const title = meta.header ?? meta.title ?? ''
-  const vizProps = visualizationProperties(meta)
-  // The app's Show Labels setting alone decides whether value labels are
-  // drawn. Salesforce's showValues is true on most components, so following
-  // it would turn labels on for screens that have them switched off.
+  const { title } = cardTitles(meta)
+  const vizProps = (meta.properties.visualizationProperties ??
+    {}) as ChartVisualizationProperties
   const { showLabels } = options
+  const [aggregate] = meta.properties.aggregates
 
   if (visualizationType === 'gauge') {
-    mountGauge(
-      container,
-      item.componentId,
-      item.reportResult,
-      meta,
-      showLabels,
-      options.theme
-    )
+    mountGauge(container, item.componentId, item.reportResult, meta, showLabels)
   } else if (visualizationType === 'metric') {
     mountMetric(container, item.reportResult)
   } else if (CHART_TYPES.has(visualizationType)) {
@@ -84,13 +68,12 @@ function drawDashboardComponent(
       mapChartType(visualizationType),
       {
         title,
-        theme: options.theme,
         showLabels,
         showTotal: vizProps.showTotal !== false,
         legendPosition: parseLegendPosition(vizProps.legendPosition),
         valueLabel: getAggregateLabel(
           item.reportResult,
-          meta.properties.aggregates?.[0]?.name
+          aggregate ? aggregate.name : undefined
         ),
         groupingLabel: getGroupingLabel(
           item.reportResult,
@@ -101,6 +84,18 @@ function drawDashboardComponent(
   } else {
     mountTable(container, meta, item.reportResult)
   }
+}
+
+// Salesforce shows the header as the card title and the title underneath it
+// as a subtitle. A blank header counts as none, so the title is never lost.
+export function cardTitles(meta: DashboardMetadataComponent): {
+  title: string
+  subtitle?: string
+} {
+  const header = meta.header?.trim() ? meta.header : null
+  return header
+    ? { title: header, subtitle: meta.title ?? undefined }
+    : { title: meta.title ?? '' }
 }
 
 function gridPlacement(position: DashboardLayoutComponent | undefined): string {
@@ -132,18 +127,13 @@ export function buildDashboardCards(
 
       return [
         {
-          // Salesforce shows the header as the card title and the title
-          // underneath it as a subtitle.
-          title: meta.header ?? meta.title ?? '',
-          subtitle: meta.header ? (meta.title ?? undefined) : undefined,
+          ...cardTitles(meta),
           footer: meta.footer ?? undefined,
           asOf: formatAsOf(
             item.status.refreshDate,
             options.locale,
             options.timeZone
           ),
-          // Sized by the dashboard grid, so its height can drive the
-          // container query that trims short cards.
           cardClassName: 'dashboard-card',
           contentRef: createRef<HTMLDivElement>(),
           gridStyle: gridPlacement(position),

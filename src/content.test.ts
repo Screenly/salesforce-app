@@ -55,8 +55,7 @@ mock.module('./credentials', () => ({
   salesforceConnectionState,
 }))
 
-const { refresh, inferSalesforceContentType, startupThemeMode } =
-  await import('./content')
+const { refresh, inferSalesforceContentType } = await import('./content')
 
 afterEach(() => {
   resetScreenlyMock()
@@ -167,58 +166,5 @@ describe('render content failover', () => {
     expect(renderSalesforceContent).toHaveBeenCalledWith(
       expect.objectContaining({ contentType: 'dashboard' })
     )
-  })
-})
-
-describe('startupThemeMode', () => {
-  const darkDashboard = {
-    dashboardMetadata: {
-      name: 'Dashboard',
-      id: CONTENT_ID,
-      chartTheme: 'dark',
-      components: [],
-    },
-    componentData: [],
-  }
-
-  test('uses the Theme setting when it is light or dark', () => {
-    setupScreenlyMock({}, { content_id: CONTENT_ID, theme: 'dark' })
-    expect(startupThemeMode()).toBe('dark')
-    expect(readEdgeAppCache).not.toHaveBeenCalled()
-  })
-
-  test('under auto, uses the cached dashboard look', () => {
-    readEdgeAppCache.mockReturnValue(darkDashboard as never)
-    expect(startupThemeMode()).toBe('dark')
-    expect(readEdgeAppCache).toHaveBeenCalledWith(
-      CACHE_NAMESPACE,
-      `content:${CONTENT_TYPE}:${CONTENT_ID}`
-    )
-  })
-
-  test('under auto, starts light with nothing cached or for a report', () => {
-    expect(startupThemeMode()).toBe('light')
-    setupScreenlyMock({}, { content_id: '00Og5000004NOlhEAG' })
-    expect(startupThemeMode()).toBe('light')
-  })
-
-  test('under auto, prefers the look last shown for this dashboard', () => {
-    const scope = globalThis as { localStorage?: unknown }
-    const previous = scope.localStorage
-    scope.localStorage = {
-      getItem: (key: string) =>
-        key === `salesforce-edge-app:v1:theme:${CONTENT_ID}` ? 'dark' : null,
-    }
-    try {
-      expect(startupThemeMode()).toBe('dark')
-      expect(readEdgeAppCache).not.toHaveBeenCalled()
-    } finally {
-      scope.localStorage = previous
-    }
-  })
-
-  test('starts light when the content ID is not supported', () => {
-    setupScreenlyMock({}, { content_id: 'ABC123' })
-    expect(startupThemeMode()).toBe('light')
   })
 })

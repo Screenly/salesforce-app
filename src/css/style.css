@@ -14,6 +14,9 @@
   --text-muted: #5c5c5c;
   --link: #0176d3;
   --card-shadow: 0 2px 2px 0 rgb(0 0 0 / 0.1);
+  --chart-grid: #e5e5e5;
+  --data-label: #181818;
+  --data-label-bg: transparent;
 }
 
 :root[data-theme='dark'] {
@@ -24,6 +27,9 @@
   --text-muted: #9d9d9f;
   --link: #78b0fd;
   --card-shadow: none;
+  --chart-grid: #ffffff22;
+  --data-label: #ffffff;
+  --data-label-bg: rgba(0, 0, 0, 0.55);
 }
 
 @layer components {

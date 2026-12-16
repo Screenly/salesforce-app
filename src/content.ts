@@ -20,15 +20,8 @@ import {
   renderSalesforceContent,
   type RenderableSalesforceContent,
 } from './templates'
-import {
-  applyThemeMode,
-  DEFAULT_THEME_SETTING,
-  resolveThemeMode,
-  resolveThemeSetting,
-  storedThemeMode,
-  type ThemeMode,
-  type ThemeSetting,
-} from './templates/theme'
+import { DEFAULT_THEME_SETTING, resolveThemeSetting } from './templates/theme'
+import type { ThemeSetting } from './templates/theme.types'
 import type {
   DashboardResults,
   ReportResult,
@@ -85,36 +78,6 @@ function getThemeSetting(): ThemeSetting {
   return resolveThemeSetting(
     getSettingWithDefault<string>('theme', DEFAULT_THEME_SETTING)
   )
-}
-
-// The look to show before the first Salesforce response arrives, in the
-// same order as the inline script in index.html, so the two agree: the Theme
-// setting when it is Light or Dark; under Auto, light for a report or an
-// unsupported ID, then the look this dashboard was last shown in under Auto,
-// then the look of the dashboard response this screen cached (only the app
-// can read that; it matters once, before a look has been stored), then
-// light, as Salesforce shows a dashboard without a theme.
-export function startupThemeMode(): ThemeMode {
-  const setting = getThemeSetting()
-  if (setting !== 'auto') return setting
-
-  try {
-    if (inferSalesforceContentType() !== 'dashboard') return 'light'
-    const contentId = getSettingWithDefault<string>('content_id', '')
-    const stored = storedThemeMode(contentId)
-    if (stored) return stored
-    const cached = readEdgeAppCache<DashboardResults>(
-      CACHE_NAMESPACE,
-      contentCacheKey('dashboard', contentId)
-    )
-    return resolveThemeMode(setting, cached)
-  } catch {
-    return 'light'
-  }
-}
-
-export function applyStartupTheme(): void {
-  applyThemeMode(startupThemeMode())
 }
 
 async function fetchContentResults(

@@ -7,7 +7,7 @@ import type {
 import { buildNeedlePlugin } from './gauge.lib'
 import { currentChartPixelRatio, resetChartContainer } from './chart.lib'
 import { mountEmpty } from './empty'
-import { CHART_THEMES, type ThemeMode } from './theme'
+import { readChartTheme } from './theme'
 
 Chart.register(...registerables)
 
@@ -16,8 +16,7 @@ export function mountGauge(
   componentId: string,
   reportResult: ReportResult,
   meta: DashboardMetadataComponent,
-  showLabels: boolean = false,
-  theme: ThemeMode = 'light'
+  showLabels: boolean
 ): void {
   const value = Number(
     reportResult.factMap?.['T!T']?.aggregates?.[0]?.value ?? 0
@@ -48,7 +47,7 @@ export function mountGauge(
     breaks,
     percent,
     showLabels,
-    CHART_THEMES[theme].gaugeNeedle
+    readChartTheme().text
   )
 
   const gaugeConfig: ChartConfiguration<'doughnut'> = {

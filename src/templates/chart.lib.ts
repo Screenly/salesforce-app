@@ -1,7 +1,12 @@
 import { Chart } from 'chart.js'
 import type { ReportResult } from '../types'
-import type { ChartData, ChartKind } from './chart.types'
-import type { ChartTheme } from './theme'
+import type {
+  AxisTitles,
+  ChartData,
+  ChartKind,
+  LegendPosition,
+} from './chart.types'
+import type { ChartTheme } from './theme.types'
 
 export function resetChartContainer(container: HTMLElement): void {
   const existingCanvas = container.querySelector('canvas')
@@ -78,7 +83,6 @@ export function extractChartData(reportResult: ReportResult): ChartData {
   return { labels, values, total }
 }
 
-// Label of the grouping (e.g. "Status"), used as the legend or category axis title.
 export function getGroupingLabel(
   reportResult: ReportResult,
   groupingName?: string
@@ -91,7 +95,6 @@ export function getGroupingLabel(
   return name ? (info[name]?.label ?? undefined) : undefined
 }
 
-// Label of the measured value (e.g. "Record Count"), used as the value axis title.
 export function getAggregateLabel(
   reportResult: ReportResult,
   aggregateName?: string
@@ -138,8 +141,6 @@ function withAlpha(hex: string, alpha: string): string {
   return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alpha}` : hex
 }
 
-// Circular charts colour each slice; bar, column and line charts are a single
-// series in one colour, as on a native Salesforce dashboard.
 export function buildDatasetStyle(chartKind: ChartKind, theme: ChartTheme) {
   const [primaryColor] = theme.palette
 
@@ -164,12 +165,10 @@ export function buildDatasetStyle(chartKind: ChartKind, theme: ChartTheme) {
   return { backgroundColor: primaryColor, borderWidth: 0 }
 }
 
-export type LegendPosition = 'right' | 'bottom' | 'none'
-
 // Salesforce sends the position capitalised ("Right", "Bottom", "None").
 // Anything else, such as a missing value, falls back to the right.
-export function parseLegendPosition(value: unknown): LegendPosition {
-  const normalized = typeof value === 'string' ? value.trim().toLowerCase() : ''
+export function parseLegendPosition(value = ''): LegendPosition {
+  const normalized = value.trim().toLowerCase()
   return normalized === 'bottom' || normalized === 'none' ? normalized : 'right'
 }
 
@@ -212,9 +211,6 @@ export function currentChartPixelRatio(): number {
   return chartPixelRatio(scale, window.devicePixelRatio)
 }
 
-// Only circular charts get a legend, placed where the dashboard puts it
-// (right by default), titled with the grouping, with round markers. Bar,
-// column and line charts are a single series, which needs no legend.
 export function buildLegendConfig(
   chartKind: ChartKind,
   theme: ChartTheme,
@@ -235,11 +231,6 @@ export function buildLegendConfig(
       pointStyle: 'circle' as const,
     },
   }
-}
-
-export type AxisTitles = {
-  value?: string
-  category?: string
 }
 
 export function buildScalesConfig(

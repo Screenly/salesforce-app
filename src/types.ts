@@ -57,6 +57,11 @@ export interface GaugeVisualizationProperties {
   showTotal: boolean
 }
 
+export interface ChartVisualizationProperties {
+  legendPosition?: string
+  showTotal?: boolean
+}
+
 export interface DashboardMetadataComponent {
   id: string
   header: string | null
@@ -68,6 +73,7 @@ export interface DashboardMetadataComponent {
     visualizationType: string
     visualizationProperties?:
       | GaugeVisualizationProperties
+      | ChartVisualizationProperties
       | { tableColumns?: { column: string; type: string }[] }
       | Record<string, unknown>
     aggregates: { name: string }[]
@@ -86,7 +92,6 @@ export interface DashboardResults {
   dashboardMetadata: {
     name: string
     id: string
-    // Light or dark look chosen on the dashboard in Salesforce.
     chartTheme?: 'light' | 'dark' | null
     colorPalette?: string | null
     components: DashboardMetadataComponent[]

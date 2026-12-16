@@ -12,8 +12,6 @@ export function formatAsOf(
   const date = new Date(isoDate.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'))
   if (Number.isNaN(date.getTime())) return undefined
 
-  // Set every date field explicitly rather than relying on the helper's
-  // defaults, so the footer always names the full refresh date.
   const fields: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',

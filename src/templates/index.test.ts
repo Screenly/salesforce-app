@@ -1,7 +1,7 @@
 import '@screenly/edge-apps/test'
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { DashboardResults, ReportResult } from '../types'
-import type { ThemeSetting } from './theme'
+import type { ThemeSetting } from './theme.types'
 
 const renderDashboard = mock(() => {})
 const renderReport = mock(() => {})
@@ -10,74 +10,60 @@ mock.module('./report', () => ({ renderReport }))
 
 const { renderSalesforceContent } = await import('./index')
 
-const DASH = '01Z000000000001AAA'
-const KEY = `salesforce-edge-app:v1:theme:${DASH}`
+const SHARED = { showLabels: true, locale: 'de-DE', timeZone: 'Europe/Berlin' }
 
 function darkDashboard(): DashboardResults {
   return {
     dashboardMetadata: {
       name: 'Dashboard',
-      id: DASH,
+      id: '01Z000000000001AAA',
       chartTheme: 'dark',
       components: [],
     },
     componentData: [],
-  } as unknown as DashboardResults
+  }
 }
 
 function renderDashboardWith(themeSetting: ThemeSetting): void {
   renderSalesforceContent({
+    ...SHARED,
     contentType: 'dashboard',
-    contentId: DASH,
+    contentId: '01Z000000000001AAA',
     results: darkDashboard(),
-    showLabels: false,
     themeSetting,
-    locale: 'en-US',
-    timeZone: 'UTC',
   })
 }
 
-let stored: Map<string, string>
-let previous: unknown
-const scope = globalThis as { localStorage?: unknown }
-
 beforeEach(() => {
-  stored = new Map()
-  previous = scope.localStorage
-  scope.localStorage = {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => void stored.set(key, value),
-  }
+  renderDashboard.mockClear()
+  renderReport.mockClear()
 })
 
-afterEach(() => {
-  scope.localStorage = previous
-})
-
-describe('renderSalesforceContent theme', () => {
-  test('under Auto, shows and keeps the dashboard look', () => {
+describe('renderSalesforceContent', () => {
+  test('under Auto, shows the dashboard in its own look', () => {
     renderDashboardWith('auto')
     expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(stored.get(KEY)).toBe('dark')
   })
 
-  test('a forced look is shown, but the Auto look is what is kept', () => {
+  test('a Light or Dark setting overrides the dashboard look', () => {
     renderDashboardWith('light')
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(stored.get(KEY)).toBe('dark')
   })
 
-  test('a report is light and keeps nothing', () => {
+  test('a report is light under Auto', () => {
     renderSalesforceContent({
+      ...SHARED,
       contentType: 'report',
       contentId: '00O000000000001AAA',
       results: {} as ReportResult,
-      showLabels: false,
       themeSetting: 'auto',
-      locale: 'en-US',
-      timeZone: 'UTC',
     })
     expect(document.documentElement.dataset.theme).toBe('light')
-    expect(stored.size).toBe(0)
+  })
+
+  test('passes the shared render options to the dashboard', () => {
+    renderDashboardWith('auto')
+    const calls = renderDashboard.mock.calls as unknown as unknown[][]
+    expect(calls[0][1]).toMatchObject(SHARED)
   })
 })

@@ -3,17 +3,6 @@ import { html, nothing, render, type TemplateResult } from 'lit-html'
 import { ref } from 'lit-html/directives/ref.js'
 import type { Card } from './card.types'
 
-function footerTemplate(card: Card): TemplateResult | typeof nothing {
-  if (!card.footer && !card.asOf) return nothing
-
-  return html`
-    <div class="chart-footer">
-      <span class="chart-footer-note">${card.footer ?? ''}</span>
-      <span class="chart-footer-date">${card.asOf ?? ''}</span>
-    </div>
-  `
-}
-
 function cardTemplate(card: Card): TemplateResult {
   const cardClasses = ['chart-card', card.cardClassName]
     .filter(Boolean)
@@ -33,7 +22,16 @@ function cardTemplate(card: Card): TemplateResult {
         }
       </div>
       <div class=${containerClasses} ${ref(card.contentRef)}></div>
-      ${footerTemplate(card)}
+      ${
+        card.footer || card.asOf
+          ? html`
+              <div class="chart-footer">
+                <span class="chart-footer-note">${card.footer}</span>
+                <span class="chart-footer-date">${card.asOf}</span>
+              </div>
+            `
+          : nothing
+      }
     </div>
   `
 }

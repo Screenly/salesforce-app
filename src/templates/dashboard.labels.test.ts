@@ -47,7 +47,6 @@ function drawnChartOptions(
 ): Record<string, unknown> {
   const options: RenderOptions = {
     showLabels,
-    theme: 'light',
     locale: 'en-US',
     timeZone: 'UTC',
   }

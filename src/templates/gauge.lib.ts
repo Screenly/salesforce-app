@@ -7,7 +7,7 @@ export function drawGaugeNeedle(
   cy: number,
   outerRadius: number,
   percent: number,
-  color: string = '#ffffff'
+  color: string
 ): void {
   const safePercent = Number.isFinite(percent)
     ? Math.max(0, Math.min(1, percent))
@@ -40,7 +40,7 @@ export function drawGaugeBreakLabels(
   min: number,
   max: number,
   breaks: GaugeBreak[],
-  color: string = '#ffffff'
+  color: string
 ): void {
   const range = max - min
   if (range <= 0) return
@@ -73,7 +73,7 @@ export function buildNeedlePlugin(
   breaks: GaugeBreak[],
   percent: number,
   showLabels: boolean,
-  color: string = '#ffffff'
+  color: string
 ) {
   return {
     id: `gaugeNeedle-${componentId}`,
