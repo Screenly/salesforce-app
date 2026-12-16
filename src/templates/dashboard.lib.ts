@@ -55,6 +55,7 @@ function drawDashboardComponent(
     {}) as ChartVisualizationProperties
   const { showLabels } = options
   const [aggregate] = meta.properties.aggregates
+  const aggregateName = aggregate ? aggregate.name : undefined
 
   if (visualizationType === 'gauge') {
     mountGauge(container, item.componentId, item.reportResult, meta, showLabels)
@@ -71,10 +72,7 @@ function drawDashboardComponent(
         showLabels,
         showTotal: vizProps.showTotal !== false,
         legendPosition: parseLegendPosition(vizProps.legendPosition),
-        valueLabel: getAggregateLabel(
-          item.reportResult,
-          aggregate ? aggregate.name : undefined
-        ),
+        valueLabel: getAggregateLabel(item.reportResult, aggregateName),
         groupingLabel: getGroupingLabel(
           item.reportResult,
           meta.properties.groupings?.[0]?.name
@@ -86,16 +84,15 @@ function drawDashboardComponent(
   }
 }
 
-// Salesforce shows the header as the card title and the title underneath it
-// as a subtitle. A blank header counts as none, so the title is never lost.
 export function cardTitles(meta: DashboardMetadataComponent): {
   title: string
   subtitle?: string
 } {
-  const header = meta.header?.trim() ? meta.header : null
-  return header
-    ? { title: header, subtitle: meta.title ?? undefined }
-    : { title: meta.title ?? '' }
+  const title = meta.title || ''
+  if (!meta.header || !meta.header.trim()) {
+    return { title }
+  }
+  return { title: meta.header, subtitle: title }
 }
 
 function gridPlacement(position: DashboardLayoutComponent | undefined): string {

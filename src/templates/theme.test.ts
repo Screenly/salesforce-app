@@ -7,8 +7,6 @@ import {
   readChartTheme,
   resolveThemeMode,
   resolveThemeSetting,
-  salesforceThemeMode,
-  THEME_SETTINGS,
 } from './theme'
 
 function dashboardWith(metadata: Record<string, unknown>): DashboardResults {
@@ -49,28 +47,32 @@ describe('resolveThemeSetting', () => {
     }
     const theme = manifest.settings.theme
     expect(theme.default_value).toBe(DEFAULT_THEME_SETTING)
-    expect(
-      theme.help_text.properties.options.map((option) => option.value)
-    ).toEqual([...THEME_SETTINGS])
+    const values = theme.help_text.properties.options.map(
+      (option) => option.value
+    )
+    expect(values).toEqual(['auto', 'light', 'dark'])
+    for (const value of values) {
+      expect(resolveThemeSetting(value)).toBe(value)
+    }
   })
 })
 
-describe('salesforceThemeMode', () => {
+describe('resolveThemeMode under auto', () => {
   test('reads chartTheme from the dashboard metadata', () => {
-    expect(salesforceThemeMode(dashboardWith({ chartTheme: 'dark' }))).toBe(
-      'dark'
-    )
-    expect(salesforceThemeMode(dashboardWith({ chartTheme: 'light' }))).toBe(
-      'light'
-    )
+    expect(
+      resolveThemeMode('auto', dashboardWith({ chartTheme: 'dark' }))
+    ).toBe('dark')
+    expect(
+      resolveThemeMode('auto', dashboardWith({ chartTheme: 'light' }))
+    ).toBe('light')
   })
 
   test('defaults to light when no theme is set or there is no dashboard', () => {
-    expect(salesforceThemeMode(dashboardWith({}))).toBe('light')
-    expect(salesforceThemeMode(dashboardWith({ chartTheme: null }))).toBe(
+    expect(resolveThemeMode('auto', dashboardWith({}))).toBe('light')
+    expect(resolveThemeMode('auto', dashboardWith({ chartTheme: null }))).toBe(
       'light'
     )
-    expect(salesforceThemeMode(null)).toBe('light')
+    expect(resolveThemeMode('auto', null)).toBe('light')
   })
 })
 
