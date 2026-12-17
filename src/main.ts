@@ -7,6 +7,10 @@ import {
 } from '@screenly/edge-apps'
 import { setupSentry } from '@screenly/edge-apps/utils'
 import { refresh } from './content'
+import { rescaleCharts } from './templates/chart'
+
+// <auto-scaler> fires this when the screen size changes its scale.
+document.addEventListener('scalechange', rescaleCharts)
 
 setupSentry('salesforce', {
   salesforce: { content_id: screenly.settings.content_id },

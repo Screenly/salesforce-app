@@ -1,15 +1,16 @@
 import type { DashboardResults, ReportResult } from '../types'
+import type { ThemeSetting } from './theme.types'
 
-export type RenderableSalesforceContent =
-  | {
-      contentType: 'dashboard'
-      contentId: string
-      results: DashboardResults
-      showLabels: boolean
-    }
-  | {
-      contentType: 'report'
-      contentId: string
-      results: ReportResult
-      showLabels: boolean
-    }
+export type RenderOptions = {
+  showLabels: boolean
+  locale: string
+  timeZone: string
+}
+
+export type RenderableSalesforceContent = RenderOptions & {
+  contentId: string
+  themeSetting: ThemeSetting
+} & (
+    | { contentType: 'dashboard'; results: DashboardResults }
+    | { contentType: 'report'; results: ReportResult }
+  )

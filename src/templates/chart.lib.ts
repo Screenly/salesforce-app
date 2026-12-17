@@ -1,6 +1,12 @@
 import { Chart } from 'chart.js'
 import type { ReportResult } from '../types'
-import type { ChartData, ChartKind } from './chart.types'
+import type {
+  AxisTitles,
+  ChartData,
+  ChartKind,
+  LegendPosition,
+} from './chart.types'
+import type { ChartTheme } from './theme.types'
 
 export function resetChartContainer(container: HTMLElement): void {
   const existingCanvas = container.querySelector('canvas')
@@ -17,17 +23,6 @@ export const CHART_TYPES = new Set([
   'doughnut',
 ])
 
-export const CHART_COLORS = [
-  '#4F8EF7',
-  '#AC1FFF',
-  '#00C9A7',
-  '#FFB347',
-  '#FF6B6B',
-  '#48DBFB',
-  '#FF9FF3',
-  '#54A0FF',
-]
-
 const VISUALIZATION_TYPE_TO_CHART_KIND: Record<string, ChartKind> = {
   donut: 'doughnut',
   bar: 'horizontalBar',
@@ -36,9 +31,30 @@ const VISUALIZATION_TYPE_TO_CHART_KIND: Record<string, ChartKind> = {
   pie: 'pie',
 }
 
+// Report charts name a family and a variant (VerticalColumnStacked,
+// HorizontalBarGrouped, LineCumulative); each family is drawn as one kind.
+// Checked in order, so the column-and-line combination stays a column.
+const REPORT_CHART_FAMILIES: [prefix: string, kind: ChartKind][] = [
+  ['verticalcolumn', 'bar'],
+  ['horizontalbar', 'horizontalBar'],
+  ['line', 'line'],
+]
+
+// Maps a dashboard component's visualization type (Column, Bar, Line, Donut,
+// Pie) or a report's chart type (VerticalColumn, HorizontalBar, Line... and
+// their variants) to how it is drawn. Anything else is a vertical column.
 export function mapChartType(visualizationType: string): ChartKind {
   const normalizedVisualizationType = visualizationType.trim().toLowerCase()
-  return VISUALIZATION_TYPE_TO_CHART_KIND[normalizedVisualizationType] ?? 'bar'
+  const exact = VISUALIZATION_TYPE_TO_CHART_KIND[normalizedVisualizationType]
+  if (exact) return exact
+  const family = REPORT_CHART_FAMILIES.find(([prefix]) =>
+    normalizedVisualizationType.startsWith(prefix)
+  )
+  return family?.[1] ?? 'bar'
+}
+
+export function isCircularChart(chartKind: ChartKind): boolean {
+  return chartKind === 'pie' || chartKind === 'doughnut'
 }
 
 export function extractChartData(reportResult: ReportResult): ChartData {
@@ -67,9 +83,30 @@ export function extractChartData(reportResult: ReportResult): ChartData {
   return { labels, values, total }
 }
 
-export function buildDatalabelsConfig(chartType: ChartKind) {
+export function getGroupingLabel(
+  reportResult: ReportResult,
+  groupingName?: string
+): string | undefined {
+  const info = reportResult.reportExtendedMetadata?.groupingColumnInfo ?? {}
+  const name =
+    groupingName ??
+    reportResult.reportMetadata?.groupingsDown?.[0]?.name ??
+    Object.keys(info)[0]
+  return name ? (info[name]?.label ?? undefined) : undefined
+}
+
+export function getAggregateLabel(
+  reportResult: ReportResult,
+  aggregateName?: string
+): string | undefined {
+  const info = reportResult.reportExtendedMetadata?.aggregateColumnInfo ?? {}
+  const name = aggregateName ?? reportResult.reportMetadata?.aggregates?.[0]
+  return name ? (info[name]?.label ?? undefined) : undefined
+}
+
+export function buildDatalabelsConfig(chartType: ChartKind, theme: ChartTheme) {
   const base = {
-    color: '#ffffff' as const,
+    color: theme.dataLabel,
     font: { weight: 'bold' as const, size: 20 },
     formatter: (value: number) => (value === 0 ? '' : value.toLocaleString()),
   }
@@ -87,17 +124,146 @@ export function buildDatalabelsConfig(chartType: ChartKind) {
       font: { weight: 'bold' as const, size: 15 },
       anchor: 'end' as const,
       align: 'top' as const,
-      backgroundColor: 'rgba(0,0,0,0.55)',
+      backgroundColor: theme.dataLabelBackground,
       borderRadius: 3,
       padding: { top: 2, bottom: 2, left: 4, right: 4 },
     }
   }
-  return { ...base, anchor: 'center' as const, align: 'center' as const }
+  return {
+    ...base,
+    font: { weight: 'bold' as const, size: 16 },
+    anchor: 'center' as const,
+    align: 'center' as const,
+  }
 }
 
-export function buildScalesConfig(chartType: ChartKind) {
+function withAlpha(hex: string, alpha: string): string {
+  return /^#[0-9a-f]{6}$/i.test(hex) ? `${hex}${alpha}` : hex
+}
+
+export function buildDatasetStyle(chartKind: ChartKind, theme: ChartTheme) {
+  const [primaryColor] = theme.palette
+
+  if (isCircularChart(chartKind)) {
+    return {
+      backgroundColor: theme.palette,
+      borderColor: theme.sliceBorder,
+      borderWidth: 2,
+      cutout: chartKind === 'doughnut' ? '60%' : undefined,
+    }
+  }
+  if (chartKind === 'line') {
+    return {
+      borderColor: primaryColor,
+      backgroundColor: withAlpha(primaryColor, '1f'),
+      pointBackgroundColor: primaryColor,
+      pointRadius: 4,
+      borderWidth: 2,
+      fill: 'origin' as const,
+    }
+  }
+  return { backgroundColor: primaryColor, borderWidth: 0 }
+}
+
+// Salesforce sends the position capitalised ("Right", "Bottom", "None").
+// Anything else, such as a missing value, falls back to the right.
+export function parseLegendPosition(value = ''): LegendPosition {
+  const normalized = value.trim().toLowerCase()
+  return normalized === 'bottom' || normalized === 'none' ? normalized : 'right'
+}
+
+// Below this width (in layout pixels, before the app is scaled to the screen)
+// a chart has no room for a legend beside it or for axis titles, as on a
+// portrait screen or a small card. A width of 0 means it is not laid out.
+export const COMPACT_CHART_WIDTH = 480
+
+export function isCompactChart(width: number): boolean {
+  return width > 0 && width < COMPACT_CHART_WIDTH
+}
+
+// A compact chart puts a right-hand legend below it, so its labels keep their
+// full width.
+export function fitLegendPosition(
+  position: LegendPosition,
+  compact: boolean
+): LegendPosition {
+  return compact && position === 'right' ? 'bottom' : position
+}
+
+// Highest pixel ratio a chart is drawn at, which bounds the memory each
+// canvas takes on very large screens.
+export const MAX_CHART_PIXEL_RATIO = 4
+
+// The app is laid out at 1920x1080 and scaled to the screen with a CSS
+// transform, so a canvas drawn at its layout size is stretched, and blurred,
+// on a larger screen. Draw it at the pixels it will cover instead.
+export function chartPixelRatio(scale: number, deviceRatio: number): number {
+  const ratio = (deviceRatio || 1) * Math.max(1, scale || 1)
+  return Math.min(MAX_CHART_PIXEL_RATIO, ratio)
+}
+
+export function currentChartPixelRatio(): number {
+  const scaler = document.querySelector<HTMLElement>('auto-scaler')
+  const scale =
+    scaler && scaler.offsetWidth > 0
+      ? scaler.getBoundingClientRect().width / scaler.offsetWidth
+      : 1
+  return chartPixelRatio(scale, window.devicePixelRatio)
+}
+
+export function buildLegendConfig(
+  chartKind: ChartKind,
+  theme: ChartTheme,
+  groupingLabel?: string,
+  position: LegendPosition = 'right'
+) {
+  return {
+    display: isCircularChart(chartKind) && position !== 'none',
+    position: position === 'bottom' ? ('bottom' as const) : ('right' as const),
+    title: {
+      display: Boolean(groupingLabel),
+      text: groupingLabel ?? '',
+      color: theme.mutedText,
+    },
+    labels: {
+      color: theme.text,
+      usePointStyle: true,
+      pointStyle: 'circle' as const,
+    },
+  }
+}
+
+export function buildScalesConfig(
+  chartType: ChartKind,
+  theme: ChartTheme,
+  titles: AxisTitles = {}
+) {
   if (!(['bar', 'horizontalBar', 'line'] as ChartKind[]).includes(chartType))
     return undefined
-  const axis = { ticks: { color: '#ffffff' }, grid: { color: '#ffffff22' } }
-  return { x: axis, y: axis }
+
+  const axisTitle = (text?: string) => ({
+    display: Boolean(text),
+    text: text ?? '',
+    color: theme.mutedText,
+  })
+  const valueAxis = {
+    beginAtZero: true,
+    // Headroom so value labels above the tallest point are not clipped.
+    grace: '8%',
+    ticks: { color: theme.mutedText },
+    grid: { color: theme.grid },
+    border: { display: false },
+    title: axisTitle(titles.value),
+  }
+  const categoryAxis = {
+    ticks: { color: theme.text },
+    grid: { display: false },
+    title: axisTitle(titles.category),
+  }
+
+  // Salesforce draws the value axis of horizontal bar charts along the top.
+  if (chartType === 'horizontalBar') {
+    return { x: { ...valueAxis, position: 'top' as const }, y: categoryAxis }
+  }
+  return { x: categoryAxis, y: valueAxis }
 }

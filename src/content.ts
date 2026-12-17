@@ -1,5 +1,7 @@
 import {
+  getLocale,
   getSettingWithDefault,
+  getTimeZone,
   readEdgeAppCache,
   reportError,
   writeEdgeAppCache,
@@ -18,6 +20,8 @@ import {
   renderSalesforceContent,
   type RenderableSalesforceContent,
 } from './templates'
+import { DEFAULT_THEME_SETTING, resolveThemeSetting } from './templates/theme'
+import type { ThemeSetting } from './templates/theme.types'
 import type {
   DashboardResults,
   ReportResult,
@@ -41,6 +45,22 @@ export function inferSalesforceContentType(): SalesforceContentType {
   )
 }
 
+type LocaleContext = { locale: string; timeZone: string }
+
+let localeContext: Promise<LocaleContext> | undefined
+
+// Resolved once: the screen's locale and time zone do not change between refreshes.
+function getLocaleContext(): Promise<LocaleContext> {
+  // Each falls back on its own, so one failed lookup keeps the other's
+  // result. UTC, as getTimeZone() and the header clock fall back to, so the
+  // card times never follow the browser's own zone.
+  localeContext ??= Promise.all([
+    getLocale().catch(() => navigator.language || 'en'),
+    getTimeZone().catch(() => 'UTC'),
+  ]).then(([locale, timeZone]) => ({ locale, timeZone }))
+  return localeContext
+}
+
 type RenderContext = {
   contentId: string
   contentType: SalesforceContentType
@@ -53,6 +73,12 @@ function contentCacheKey(
   contentId: string
 ): string {
   return `content:${contentType}:${contentId}`
+}
+
+function getThemeSetting(): ThemeSetting {
+  return resolveThemeSetting(
+    getSettingWithDefault<string>('theme', DEFAULT_THEME_SETTING)
+  )
 }
 
 async function fetchContentResults(
@@ -122,11 +148,15 @@ export async function refresh(): Promise<void> {
   }
 
   const results = await getContent(context, accessToken, instanceUrl)
+  const { locale, timeZone } = await getLocaleContext()
 
   renderSalesforceContent({
     contentType: context.contentType,
     contentId: context.contentId,
     results,
     showLabels: context.showLabels,
+    themeSetting: getThemeSetting(),
+    locale,
+    timeZone,
   } as RenderableSalesforceContent)
 }

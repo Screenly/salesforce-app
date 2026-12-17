@@ -13,16 +13,22 @@ export interface ReportResult {
   reportExtendedMetadata?: {
     detailColumnInfo?: Record<string, { label: string; dataType: string }>
     aggregateColumnInfo?: Record<string, { label: string; dataType: string }>
+    groupingColumnInfo?: Record<string, { label: string; dataType?: string }>
   }
   reportMetadata?: {
     detailColumns?: string[]
     aggregates?: string[]
-    chart?: {
-      chartType?: string
-    }
+    groupingsDown?: { name: string }[]
+    // The report's chart: an object in Salesforce's documented response,
+    // null when the report has none. An array of them is also accepted.
+    chart?: ReportChart | ReportChart[] | null
     name?: string
     reportFormat?: string
   }
+}
+
+export interface ReportChart {
+  chartType?: string | null
 }
 
 export interface ComponentDataItem {
@@ -31,6 +37,7 @@ export interface ComponentDataItem {
   status: {
     componentDataStatus: string
     refreshStatus: string
+    refreshDate?: string | null
   }
 }
 
@@ -50,16 +57,23 @@ export interface GaugeVisualizationProperties {
   showTotal: boolean
 }
 
+export interface ChartVisualizationProperties {
+  legendPosition?: string
+  showTotal?: boolean
+}
+
 export interface DashboardMetadataComponent {
   id: string
   header: string | null
   title: string | null
+  footer?: string | null
   reportId: string
   type: string
   properties: {
     visualizationType: string
     visualizationProperties?:
       | GaugeVisualizationProperties
+      | ChartVisualizationProperties
       | { tableColumns?: { column: string; type: string }[] }
       | Record<string, unknown>
     aggregates: { name: string }[]
@@ -78,6 +92,8 @@ export interface DashboardResults {
   dashboardMetadata: {
     name: string
     id: string
+    chartTheme?: 'light' | 'dark' | null
+    colorPalette?: string | null
     components: DashboardMetadataComponent[]
     layout?: {
       components: DashboardLayoutComponent[]

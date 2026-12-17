@@ -1,15 +1,24 @@
 import { createRef } from 'lit-html/directives/ref.js'
 import type {
+  ChartVisualizationProperties,
   ComponentDataItem,
   DashboardLayoutComponent,
   DashboardMetadataComponent,
   DashboardResults,
 } from '../types'
 import type { Card } from './card.types'
-import { CHART_TYPES, mapChartType } from './chart.lib'
+import {
+  CHART_TYPES,
+  getAggregateLabel,
+  getGroupingLabel,
+  mapChartType,
+  parseLegendPosition,
+} from './chart.lib'
 import { mountChart } from './chart'
 import { mountEmpty } from './empty'
+import { formatAsOf } from './format'
 import { mountGauge } from './gauge'
+import type { RenderOptions } from './index.types'
 import { mountMetric } from './metric'
 import { mountTable } from './table'
 
@@ -31,7 +40,7 @@ function drawDashboardComponent(
   container: HTMLElement,
   meta: DashboardMetadataComponent,
   item: ComponentDataItem,
-  showLabels: boolean
+  options: RenderOptions
 ): void {
   if (!item.reportResult || item.status.componentDataStatus === 'NO_DATA') {
     mountEmpty(container)
@@ -41,7 +50,12 @@ function drawDashboardComponent(
   const visualizationType = (meta.properties.visualizationType ?? '')
     .trim()
     .toLowerCase()
-  const title = meta.header ?? meta.title ?? ''
+  const { title } = cardTitles(meta)
+  const vizProps = (meta.properties.visualizationProperties ??
+    {}) as ChartVisualizationProperties
+  const { showLabels } = options
+  const [aggregate] = meta.properties.aggregates
+  const aggregateName = aggregate ? aggregate.name : undefined
 
   if (visualizationType === 'gauge') {
     mountGauge(container, item.componentId, item.reportResult, meta, showLabels)
@@ -53,12 +67,32 @@ function drawDashboardComponent(
       item.componentId,
       item.reportResult,
       mapChartType(visualizationType),
-      title,
-      showLabels
+      {
+        title,
+        showLabels,
+        showTotal: vizProps.showTotal !== false,
+        legendPosition: parseLegendPosition(vizProps.legendPosition),
+        valueLabel: getAggregateLabel(item.reportResult, aggregateName),
+        groupingLabel: getGroupingLabel(
+          item.reportResult,
+          meta.properties.groupings?.[0]?.name
+        ),
+      }
     )
   } else {
     mountTable(container, meta, item.reportResult)
   }
+}
+
+export function cardTitles(meta: DashboardMetadataComponent): {
+  title: string
+  subtitle?: string
+} {
+  const title = meta.title || ''
+  if (!meta.header || !meta.header.trim()) {
+    return { title }
+  }
+  return { title: meta.header, subtitle: title }
 }
 
 function gridPlacement(position: DashboardLayoutComponent | undefined): string {
@@ -71,7 +105,7 @@ function gridPlacement(position: DashboardLayoutComponent | undefined): string {
 
 export function buildDashboardCards(
   results: DashboardResults,
-  showLabels: boolean
+  options: RenderOptions
 ): Card[] {
   const layoutComponents = results.dashboardMetadata.layout?.components ?? []
   const metaComponents = results.dashboardMetadata.components
@@ -90,11 +124,18 @@ export function buildDashboardCards(
 
       return [
         {
-          title: meta.header ?? meta.title ?? '',
+          ...cardTitles(meta),
+          footer: meta.footer ?? undefined,
+          asOf: formatAsOf(
+            item.status.refreshDate,
+            options.locale,
+            options.timeZone
+          ),
+          cardClassName: 'dashboard-card',
           contentRef: createRef<HTMLDivElement>(),
           gridStyle: gridPlacement(position),
           draw: (container: HTMLElement) =>
-            drawDashboardComponent(container, meta, item, showLabels),
+            drawDashboardComponent(container, meta, item, options),
         },
       ]
     })
